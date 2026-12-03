@@ -176,9 +176,9 @@ Phase 1–7 végrehajtva. A repo első signed release-szel lezárt.
 git checkout -b primitives/releases/vX.Y.Z
 
 # 2. Vault env
-export VAULT_ADDR="https://127.0.0.1:18200"
+export VAULT_ADDR="https://host.docker.internal:18200"
 export VAULT_TOKEN=$(cat $XDG_RUNTIME_DIR/vault/sign-token)
-export VAULT_CACERT=/path/to/ca.pem          # vagy VAULT_SKIP_VERIFY=1 dev módban
+export VAULT_CA_FILE="$XDG_RUNTIME_DIR/vault/server.crt"  # kötelező CA; a konténerben VAULT_CACERT, TLS-ellenőrzés nélkül nincs release
 export VAULT_CERT_PATH="secret/cic-cert/pem" # KV v2 mount/secret/key formátum
 
 # 3. Release bundle generálás
@@ -400,9 +400,9 @@ Phases 1–7 executed. The repo is closed with its first signed release.
 git checkout -b primitives/releases/vX.Y.Z
 
 # 2. Vault env
-export VAULT_ADDR="https://127.0.0.1:18200"
+export VAULT_ADDR="https://host.docker.internal:18200"
 export VAULT_TOKEN=$(cat $XDG_RUNTIME_DIR/vault/sign-token)
-export VAULT_CACERT=/path/to/ca.pem          # or VAULT_SKIP_VERIFY=1 in dev mode
+export VAULT_CA_FILE="$XDG_RUNTIME_DIR/vault/server.crt"  # mandatory CA; VAULT_CACERT in the container, no release without TLS verification
 export VAULT_CERT_PATH="secret/cic-cert/pem" # KV v2 mount/secret/key format
 
 # 3. Generate release bundle

@@ -3,7 +3,7 @@ import pathlib
 import re
 
 from tools import compiler
-from _helpers import cert_subject_name, make_test_key_and_cert, sign_hash
+from _helpers import cert_subject_name, make_test_key_and_cert, sign_hash, write_test_ca
 import os
 import yaml
 import sys
@@ -556,10 +556,12 @@ def test_run_pledge_no_vault_vars(mocker):
     assert e.value.code == 1
 
 
-def test_run_pledge_no_cert_path(mocker):
+def test_run_pledge_no_cert_path(mocker, tmp_path, capsys):
+    ca = write_test_ca(tmp_path / "vault-ca.pem")
     mocker.patch.object(os, "getenv", side_effect=lambda k, d=None: {
         "VAULT_ADDR": "https://vault:8200",
         "VAULT_TOKEN": "token",
+        "VAULT_CACERT": ca,
     }.get(k, d))
     mocker.patch("tools.compiler.load_project_config", return_value={
         "project": {"owner": "Dev"},
@@ -571,6 +573,7 @@ def test_run_pledge_no_cert_path(mocker):
 
 
 # ── main ──────────────────────────────────────────────────────────────────────
+    assert "vault_cert_path" in capsys.readouterr().out
 
 def test_main_no_arguments(mocker):
     mocker.patch.object(sys, "argv", ["compiler.py"])
@@ -1100,6 +1103,7 @@ def _pledge_sandbox(tmp_path, monkeypatch, mocker):
     monkeypatch.chdir(tmp_path)
     key, cert = make_test_key_and_cert("Dev")
     monkeypatch.setenv("VAULT_ADDR", "https://vault")
+    monkeypatch.setenv("VAULT_CACERT", write_test_ca(tmp_path.parent / f"{tmp_path.name}-vault-ca.pem"))
     monkeypatch.setenv("VAULT_TOKEN", "token")
     mocker.patch("tools.compiler._vault_get_cert", return_value=cert)
     mocker.patch("tools.compiler._vault_sign",
@@ -1467,3 +1471,64 @@ def test_release_gate_refuses_when_the_grammar_self_test_fails(tmp_path, monkeyp
     with pytest.raises(SystemExit) as e:
         compiler.run_grammar_gate()
     assert e.value.code == 1
+
+
+# ---------------------------------------------------------------------------
+# The Vault connection: no credential leaves the process without a verified CA
+# ---------------------------------------------------------------------------
+
+_BAD_CA = ["unset", "empty-value", "missing-file", "directory", "empty-file", "not-a-certificate", "http-address"]
+
+
+def _break_vault_connection(case, tmp_path, monkeypatch):
+    other = tmp_path.parent / f"{tmp_path.name}-bad-ca"
+    if case == "unset":
+        monkeypatch.delenv("VAULT_CACERT")
+    elif case == "empty-value":
+        monkeypatch.setenv("VAULT_CACERT", "")
+    elif case == "missing-file":
+        monkeypatch.setenv("VAULT_CACERT", str(other))
+    elif case == "directory":
+        other.mkdir()
+        monkeypatch.setenv("VAULT_CACERT", str(other))
+    elif case in ("empty-file", "not-a-certificate"):
+        other.write_text("" if case == "empty-file" else "not a certificate\n")
+        monkeypatch.setenv("VAULT_CACERT", str(other))
+    else:
+        monkeypatch.setenv("VAULT_ADDR", "http://vault")
+
+
+@pytest.mark.parametrize("case", _BAD_CA)
+def test_pledge_refuses_an_unverifiable_vault_before_any_request(case, tmp_path, monkeypatch, mocker):
+    _pledge_sandbox(tmp_path, monkeypatch, mocker)
+    _break_vault_connection(case, tmp_path, monkeypatch)
+    with pytest.raises(SystemExit) as e:
+        compiler.run_pledge()
+    assert e.value.code == 1
+    compiler._vault_get_cert.assert_not_called()
+    compiler._vault_sign.assert_not_called()
+    assert not (tmp_path / "commitment.yaml").exists()
+
+
+@pytest.mark.parametrize("case", _BAD_CA)
+def test_release_refuses_an_unverifiable_vault_before_any_request(case, tmp_path, monkeypatch, mocker):
+    _release_sandbox(tmp_path, monkeypatch, mocker)
+    get_cert = mocker.patch("tools.compiler._vault_get_cert")
+    sign = mocker.patch("tools.compiler._vault_sign")
+    _break_vault_connection(case, tmp_path, monkeypatch)
+    with pytest.raises(SystemExit) as e:
+        compiler.run_release()
+    assert e.value.code == 1
+    get_cert.assert_not_called()
+    sign.assert_not_called()
+    assert not (tmp_path / "release").exists()
+
+
+def test_the_configured_ca_is_what_every_vault_request_is_verified_against(tmp_path, monkeypatch, mocker):
+    key, cert = _pledge_sandbox(tmp_path, monkeypatch, mocker)
+    get_cert = mocker.patch("tools.compiler._vault_get_cert", return_value=cert)
+    sign = mocker.patch("tools.compiler._vault_sign", side_effect=lambda digest, *a, **k: sign_hash(key, digest))
+    compiler.run_pledge()
+    ca = os.environ["VAULT_CACERT"]
+    assert get_cert.call_args.args[-1] == ca
+    assert sign.call_args.args[-1] == ca

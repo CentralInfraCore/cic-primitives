@@ -139,6 +139,9 @@ def release_sandbox(C, tmp_path, monkeypatch, version="0.1.6", files=None, paths
     settings = dict(tc._RELEASE_SETTINGS)
     monkeypatch.setenv("VAULT_ADDR", "https://vault")
     monkeypatch.setenv("VAULT_TOKEN", "token")
+    vault_ca = tmp_path.parent / f"{tmp_path.name}-vault-ca.pem"  # outside the sandbox tree
+    vault_ca.write_text(fx.certificate("issuer", "root", 12))
+    monkeypatch.setenv("VAULT_CACERT", str(vault_ca))
     monkeypatch.setattr(C, "validate_release_prerequisites", lambda: (version, "primitives/"))
     if not real_commitment:
         monkeypatch.setattr(C, "_load_valid_commitment", lambda require_signature=True: commitment)

@@ -8,6 +8,7 @@ import requests
 import subprocess
 import datetime
 import re
+import ssl
 from jsonschema import validate
 import base64
 import semver
@@ -557,6 +558,32 @@ def run_validation():
         print("\nAll schemas are valid.")
 
 
+def _require_vault_connection(vault_addr):
+    """Returns the CA bundle path every Vault request is verified against.
+
+    Exits before any request is made, so no credential leaves the process, unless
+    VAULT_ADDR is https and VAULT_CACERT names a readable file holding at least
+    one certificate. There is no fallback: verification is never disabled and no
+    other trust store is substituted.
+    """
+    if not vault_addr.lower().startswith('https://'):
+        print("[FATAL] VAULT_ADDR must be an https:// address.")
+        sys.exit(1)
+    cacert = os.getenv('VAULT_CACERT')
+    if not cacert:
+        print("[FATAL] VAULT_CACERT must name the CA certificate of the Vault server.")
+        sys.exit(1)
+    if not os.path.isfile(cacert):
+        print(f"[FATAL] VAULT_CACERT is not a file: {cacert}")
+        sys.exit(1)
+    try:
+        ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cafile=cacert)
+    except (OSError, ValueError) as e:
+        print(f"[FATAL] VAULT_CACERT is not a usable CA certificate file ({cacert}): {e}")
+        sys.exit(1)
+    return cacert
+
+
 def _vault_sign(content_hash_b64, vault_addr, vault_token, key_name, verify_tls):
     """Signs a pre-hashed digest via Vault Transit. Returns the signature string."""
     headers = {'X-Vault-Token': vault_token}
@@ -795,15 +822,12 @@ def run_pledge():
 
     vault_addr = os.getenv('VAULT_ADDR')
     vault_token = os.getenv('VAULT_TOKEN')
-    vault_cacert = os.getenv('VAULT_CACERT')
 
     if not vault_addr or not vault_token:
         print("[FATAL] VAULT_ADDR and VAULT_TOKEN must be set.")
         sys.exit(1)
 
-    verify_tls = vault_cacert if vault_cacert else False
-    if not vault_cacert:
-        print("\033[93m[WARNING] Vault TLS verification is disabled.\033[0m")
+    verify_tls = _require_vault_connection(vault_addr)
 
     full_config = load_project_config(full_config=True)
     project = full_config.get('project', {})
@@ -973,15 +997,12 @@ def run_release():
 
     vault_addr = os.getenv('VAULT_ADDR')
     vault_token = os.getenv('VAULT_TOKEN')
-    vault_cacert = os.getenv('VAULT_CACERT')
 
     if not vault_addr or not vault_token:
         print("[FATAL] VAULT_ADDR and VAULT_TOKEN must be set for release.")
         sys.exit(1)
 
-    verify_tls = vault_cacert if vault_cacert else False
-    if not vault_cacert:
-        print("\033[93m[WARNING] Vault TLS verification is disabled. Do not use in production.\033[0m")
+    verify_tls = _require_vault_connection(vault_addr)
 
     # 1. Load and verify developer commitment (must exist and be within validity window)
     print("--- Verifying Developer Commitment ---")
