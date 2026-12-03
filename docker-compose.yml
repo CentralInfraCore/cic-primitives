@@ -29,6 +29,8 @@ services:
       - ./p_venv:/app/p_venv:ro
       # Mount the project root to access schemas and write to source
       - ./:/app:rw
+      # Host side of the Vault server CA certificate (written by tools/vault-sign-agent.sh)
+      - "${VAULT_CA_FILE:-${XDG_RUNTIME_DIR}/vault/server.crt}:/var/run/secrets/vault-ca.crt:ro"
     # Allows the container to reach the host machine (for Vault)
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -37,5 +39,7 @@ services:
       - PYTHONPATH=/app/p_venv
       - VAULT_ADDR=${VAULT_ADDR}
       - VAULT_TOKEN=${VAULT_TOKEN}
+      # The CA of the Vault server; compiler.py refuses to talk to Vault without it
+      - VAULT_CACERT=/var/run/secrets/vault-ca.crt
     # Keep the container running in the background
     command: ["tail", "-f", "/dev/null"]

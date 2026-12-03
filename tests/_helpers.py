@@ -59,3 +59,10 @@ def sign_hash(private_key, digest_b64):
     hash_bytes = base64.b64decode(digest_b64)
     sig_bytes = private_key.sign(hash_bytes, ECDSA(asym_utils.Prehashed(hashes.SHA256())))
     return "vault:v1:" + base64.b64encode(sig_bytes).decode()
+
+
+def write_test_ca(path):
+    """Writes a throwaway certificate for VAULT_CACERT and returns the path as a string."""
+    _, cert = make_test_key_and_cert("Vault CA")
+    path.write_text(cert)
+    return str(path)
