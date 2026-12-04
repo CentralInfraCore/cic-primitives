@@ -18,8 +18,12 @@ the owner's, not that it is. Authenticating it is a separate decision and is not
 THE EXACT RECORD SET (review T3-F5): when the condition C-Q1a-3 is verified, the dry-run manifest is parsed and compared with the inventory's EXPECTED SET of open records IDENTIFIER BY IDENTIFIER, with the commit and the ref of each:
 a swapped record fails although the count is right. (The SHA-256 of each record's bytes is a separate check: verify_manifest.py.)
 
+THE FIRST TIME STAMP (2026-12-04, block `first_stamp`) has its OWN readiness, smaller than the full one and with no effect on it: the manifest conditions, the executor and a local and offline copy (FIRST_REQUIRES) and ONE complete
+authority group (FIRST_AUTHORITIES: compatibility, chain and the permission to use). Its verdict line is `T3 first time stamp:` (NOT_PREPARED, PREPARED_FOR_OWNER_GO, GO_RECORDED, INVALID); its GO is a separate record
+(gate t3-first-stamp) bound to its own prepared state; the full GO does not stand for it nor the other way round. The capture of a single token is NOT modelled here. With --first-stamp the exit code follows this verdict.
+
 Exit: 0 for PREPARED_FOR_OWNER_GO or a later state, 1 for NOT_PREPARED or INVALID (FAIL-EXPECT lines name what is invalid; UNMET lines what is not yet met), 2 an unreadable input (never a result).
-Usage: check_t3_readiness.py [--record PATH] [--inventory PATH] [--root DIR] [--go PATH] [--doc PATH] [--render]"""
+Usage: check_t3_readiness.py [--record PATH] [--inventory PATH] [--root DIR] [--go PATH] [--first-go PATH] [--first-stamp] [--doc PATH] [--render]"""
 import hashlib, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,6 +32,10 @@ REC = os.path.join(ROOT, "docs", "design", "time-evidence", "t3-execution-prereq
 GO = os.path.join(ROOT, "docs", "design", "time-evidence", "t3-execution-go.yaml")
 INV = os.path.join(ROOT, "docs", "evidence", "time-expiry-inventory", "results", "inventory.json")
 DOC = os.path.join(ROOT, "docs", "en", "T3-EXECUTION-PREREQUISITES.md")
+FIRSTGO = os.path.join(ROOT, "docs", "design", "time-evidence", "t3-first-stamp-go.yaml")
+FIRST_DECISIONS = ["Q1a", "Q2", "Q3"]
+FIRST_REQUIRES = ["C-Q1a-1", "C-Q1a-2", "C-Q1a-3", "C-Q3-1", "C-FS-1"]
+FIRST_AUTHORITIES = {"DigiCert": ["C-Q2-1", "C-Q2-2", "C-Q2-3"], "GlobalSign": ["C-Q2-4", "C-Q2-5", "C-Q2-6"]}
 DECISIONS = ["Q1a", "Q1b", "Q2", "Q3", "Q6", "Q6a"]
 PHASES = ("pre", "capture", "preserve")
 MARK = {"decisions": ("<!-- BEGIN DECISIONS TABLE -->", "<!-- END DECISIONS TABLE -->"), "conditions": ("<!-- BEGIN CONDITIONS TABLE -->", "<!-- END CONDITIONS TABLE -->")}
@@ -40,6 +48,73 @@ def bad(label, detail=""):
 
 def flat(s):
     return " ".join(str(s).split()).replace("|", "/")
+
+
+def evidence_of(c, root):
+    """the status and the evidence of one condition: an open one names none, a verified one names a file that holds the text"""
+    cid, st, ev = c.get("id"), c.get("status"), c.get("evidence")
+    if st == "open":
+        if ev is not None:
+            bad("condition.open-with-evidence.%s" % cid, "an open condition names evidence: verify it or remove it")
+    elif st == "verified":
+        ok = isinstance(ev, dict) and ev.get("path") and ev.get("must_contain") and re.fullmatch(r"\d{4}-\d\d-\d\d", str(c.get("verified_on", "")))
+        if not ok:
+            bad("condition.evidence.%s" % cid, "a verified condition needs a date and evidence {path, must_contain}")
+        else:
+            p = os.path.join(root, ev["path"])
+            if not os.path.isfile(p):
+                bad("condition.evidence-file.%s" % cid, "the evidence file %s does not exist" % ev["path"])
+            elif ev["must_contain"] not in open(p, encoding="utf-8", errors="replace").read():
+                bad("condition.evidence-text.%s" % cid, "the evidence file does not contain %r" % ev["must_contain"])
+            elif c.get("needs_tokens") and (not re.fullmatch(r"[0-9a-f]{64}", str(ev.get("sha256", ""))) or hashlib.sha256(open(p, "rb").read()).hexdigest() != ev["sha256"]):
+                bad("condition.digest.%s" % cid, "the evidence of a condition that needs the tokens must be digest-bound: evidence.sha256 equal to the SHA-256 of the file")
+    else:
+        bad("condition.status.%s" % cid, "status %r" % st)
+
+
+def first_stamp(rec, decs, root, boundary):
+    """the form of the first-stamp block and what it still misses: (unmet, the conditions it rests on)"""
+    fs = rec.get("first_stamp")
+    if not isinstance(fs, dict):
+        bad("first.missing", "no first_stamp block"); return ["no first_stamp block"], []
+    st = fs.get("statement")
+    if not (isinstance(st, dict) and st.get("kind") == "owner_statement" and re.fullmatch(r"\d{4}-\d\d-\d\d", str(st.get("date", ""))) and str(st.get("reference", "")).strip() and str(st.get("authenticity", "")).strip() and str(st.get("verbatim", "")).strip()):
+        bad("first.statement", "the first stamp rests on the owner's recorded statement: kind, date, reference, authenticity, verbatim")
+    dt = fs.get("dates") or {}
+    if not (re.fullmatch(r"\d{4}-\d\d-\d\d", str(dt.get("target", ""))) and re.fullmatch(r"\d{4}-\d\d-\d\d", str(dt.get("internal_latest", ""))) and boundary and dt["target"] < dt["internal_latest"] < boundary[:10]):
+        bad("first.dates", "the target, the internal latest date and the chain boundary of the first stamp are not in order")
+    own = fs.get("conditions") or []
+    have = {c.get("id"): c for c in rec.get("conditions", [])}
+    for c in own:
+        if c.get("id") in have:
+            bad("first.duplicate.%s" % c.get("id"), "recorded twice")
+        have[c.get("id")] = c
+        if c.get("phase") != "pre" or c.get("needs_tokens") or c.get("kind") != "condition" or c.get("decision") not in DECISIONS:
+            bad("first.condition.%s" % c.get("id"), "a condition of the first stamp is a pre-execution condition of a known decision")
+        evidence_of(c, root)
+    for i in FIRST_REQUIRES + [x for g in FIRST_AUTHORITIES.values() for x in g]:
+        c = have.get(i)
+        if c is None:
+            bad("first.requires.%s" % i, "the condition the first stamp needs is not recorded")
+        elif c.get("phase") != "pre" or c.get("needs_tokens"):
+            bad("first.requires.%s" % i, "the condition the first stamp needs is not a pre-execution one")
+    ok = lambda i: (have.get(i) or {}).get("status") == "verified"
+    miss = ["decision %s is not confirmed" % i for i in FIRST_DECISIONS if (decs.get(i) or {}).get("status") != "confirmed"]
+    miss += ["condition %s is open" % i for i in FIRST_REQUIRES if not ok(i)]
+    complete = [n for n, g in FIRST_AUTHORITIES.items() if all(ok(i) for i in g)]
+    if not complete:
+        miss.append("no authority is complete (%s)" % "; ".join("%s: open %s" % (n, ", ".join(i for i in g if not ok(i))) for n, g in FIRST_AUTHORITIES.items()))
+    used = FIRST_REQUIRES + [i for n in complete for i in FIRST_AUTHORITIES[n]]
+    return miss, [have[i] for i in used if i in have]
+
+
+def first_digest(rec, used, inv):
+    """the digest of the prepared state of the first stamp; its GO binds this"""
+    fs = rec.get("first_stamp") or {}
+    body = {"expected_set": sorted(({k: r.get(k) for k in ("id", "repo", "path", "ref", "commit")} for r in inv.get("open_records", [])), key=lambda r: str(r["id"])),
+            "statement": fs.get("statement"), "dates": fs.get("dates"),
+            "conditions": [{k: c.get(k) for k in ("id", "text", "status", "verified_on", "evidence")} for c in used]}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 def render(rec):
@@ -70,6 +145,7 @@ def main(argv):
         rec = yaml.safe_load(open(arg("--record", REC), encoding="utf-8")); inv = json.load(open(arg("--inventory", INV), encoding="utf-8"))
         assert isinstance(rec, dict)
         gopath = arg("--go", GO); go = yaml.safe_load(open(gopath, encoding="utf-8")) if os.path.exists(gopath) else None
+        fgpath = arg("--first-go", FIRSTGO); fgo = yaml.safe_load(open(fgpath, encoding="utf-8")) if os.path.exists(fgpath) else None
     except BaseException as e:
         print("INCOMPLETE: an input cannot be read: %r" % (e,)); return 2
     if "--render" in argv:
@@ -148,24 +224,7 @@ def main(argv):
                 bad("strict.needs-tokens.%s" % cid, "a condition that needs the tokens carries a strict_phase: the strict order would demand evidence that cannot exist before the GO")
         if c.get("phase") == "pre" and not c.get("needs_tokens") and re.search(r"\bnew tokens?\b", str(c.get("text", "")), re.I):
             bad("condition.tokens-text.%s" % cid, "a pre-execution condition asks for something about the NEW tokens (they do not exist before the GO): mark it needs_tokens in the capture phase, or state what is checkable without them (review T3-F7)")
-        st, ev = c.get("status"), c.get("evidence")
-        if st == "open":
-            if ev is not None:
-                bad("condition.open-with-evidence.%s" % cid, "an open condition names evidence: verify it or remove it")
-        elif st == "verified":
-            ok = isinstance(ev, dict) and ev.get("path") and ev.get("must_contain") and re.fullmatch(r"\d{4}-\d\d-\d\d", str(c.get("verified_on", "")))
-            if not ok:
-                bad("condition.evidence.%s" % cid, "a verified condition needs a date and evidence {path, must_contain}")
-            else:
-                p = os.path.join(root, ev["path"])
-                if not os.path.isfile(p):
-                    bad("condition.evidence-file.%s" % cid, "the evidence file %s does not exist" % ev["path"])
-                elif ev["must_contain"] not in open(p, encoding="utf-8", errors="replace").read():
-                    bad("condition.evidence-text.%s" % cid, "the evidence file does not contain %r" % ev["must_contain"])
-                elif c.get("needs_tokens") and (not re.fullmatch(r"[0-9a-f]{64}", str(ev.get("sha256", ""))) or hashlib.sha256(open(p, "rb").read()).hexdigest() != ev["sha256"]):
-                    bad("condition.digest.%s" % cid, "the evidence of a condition that needs the tokens must be digest-bound: evidence.sha256 equal to the SHA-256 of the file")
-        else:
-            bad("condition.status.%s" % cid, "status %r" % st)
+        evidence_of(c, root)
     for i in DECISIONS:
         if i in decs and i != "Q6a" and not any(c.get("decision") == i for c in conds):                 # Q6a is a CHOICE (the order), its effect is in the phases of the Q6 conditions
             bad("decision.conditions.%s" % i, "a decision with no condition cannot be shown ready")
@@ -241,6 +300,14 @@ def main(argv):
         q3 = " ".join(" ".join(decs.get("Q3", {}).get("requirements", [])).split())
         if dt["target"] not in q3 or dt["internal_latest"] not in q3:
             bad("dates.q3-text", "the Q3 requirement does not state the dates of the dates block")
+    fmiss, fused = first_stamp(rec, decs, root, boundary)
+    if fgo is not None:
+        if not (isinstance(fgo, dict) and fgo.get("go_format") == 1 and fgo.get("gate") == "t3-first-stamp" and fgo.get("stated_by") == "owner" and re.fullmatch(r"\d{4}-\d\d-\d\d", str(fgo.get("date", ""))) and str(fgo.get("reference", "")).strip()):
+            bad("firstgo.format", "the GO record of the first stamp needs go_format 1, gate t3-first-stamp, stated_by owner, a date and a reference")
+        elif fgo.get("prepared_digest") != first_digest(rec, fused, inv):
+            bad("firstgo.digest", "the GO of the first stamp names another prepared state")
+        elif fmiss:
+            bad("firstgo.not-prepared", "a GO record of the first stamp exists but it is not prepared")
     if "--doc" in argv:
         try:
             doc = open(arg("--doc", DOC), encoding="utf-8").read(); tables = render(rec)
@@ -270,7 +337,13 @@ def main(argv):
         print("UNMET %s" % u)
     print("owner confirmations: recorded statements, NOT authenticated by this check (the form is verified, the author is not)")
     print("execution GO: %s" % ("none recorded (and it cannot be recorded in the prerequisites file)" if go is None else ("a GO record is present%s" % (" and binds the prepared state" if go_ok else ", INVALID"))))
+    fstate = "INVALID" if invalid else ("NOT_PREPARED" if fmiss else ("GO_RECORDED" if fgo is not None else "PREPARED_FOR_OWNER_GO"))
+    for u in fmiss:
+        print("FIRST-UNMET %s" % u)
+    print("T3 first time stamp: %s" % fstate)
     print("T3 time-stamping: %s" % state)
+    if "--first-stamp" in argv:
+        return 0 if fstate in ("PREPARED_FOR_OWNER_GO", "GO_RECORDED") else 1
     return 0 if state in ("PREPARED_FOR_OWNER_GO", "GO_RECORDED", "EVIDENCE_CAPTURED", "PRESERVATION_COMPLETE") else 1
 
 

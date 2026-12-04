@@ -60,5 +60,21 @@ C planted (document): the decisions table of the document edited by hand (Q2 mar
 C planted (document): the conditions table of the document edited by hand (C-Q6-1 marked verified)                     OK exit=1 needle=doc.table.conditions
 C planted (document): the document states other counts of the conditions                                               OK exit=1 needle=doc.counts
 C planted (document): the document without the decisions table markers                                                 OK exit=1 needle=doc.markers.decisions
+E real record: the first time stamp is NOT_PREPARED (the executor, the copies and a complete authority are open), no invalidity OK exit=1
+E with DigiCert complete, the executor and the copies: PREPARED_FOR_OWNER_GO although the full record is NOT_PREPARED  OK exit=0
+E with GlobalSign complete instead: PREPARED_FOR_OWNER_GO                                                              OK exit=0
+E its own GO record: GO_RECORDED                                                                                       OK exit=0
+E without the executor: NOT_PREPARED                                                                                   OK exit=1
+E without the local and offline copy: NOT_PREPARED                                                                     OK exit=1
+E without the permission to use any authority: NOT_PREPARED                                                            OK exit=1
+E planted: the first-stamp block removed                                                                               OK exit=1 needle=first.missing
+E planted: no recorded statement behind the first stamp                                                                OK exit=1 needle=first.statement
+E planted: the first-stamp target after its internal latest date                                                       OK exit=1 needle=first.dates
+E planted: the copy condition dropped from the block                                                                   OK exit=1 needle=first.requires.C-FS-1
+E planted: the executor condition moved out of the pre phase                                                           OK exit=1 needle=first.requires.C-Q3-1
+E planted: the copy condition verified without evidence                                                                OK exit=1 needle=condition.evidence.C-FS-1
+E planted: a first-stamp GO bound to another state                                                                     OK exit=1 needle=firstgo.digest
+E planted: a first-stamp GO that is the full gate's                                                                    OK exit=1 needle=firstgo.format
+E planted: a first-stamp GO while it is not prepared                                                                   OK exit=1 needle=firstgo.not-prepared
 D infra: the record is unreadable (exit 2, not a detection)                                                            OK exit=2
 self-test: all as expected

@@ -89,7 +89,7 @@ decisions:
   - "STRICT: all THREE storage locations are prepared and verified BEFORE the GO, with a DRY-RUN package (no real tokens) read back from each and restore drills with that package passed (the conditions marked strict_phase move into the pre-execution set); this puts the target date at risk. In BOTH orders the FINAL package with the raw tokens exists only after the capture and is verified there: a strict order never demands evidence that cannot exist before the GO."
   - "CHOSEN by the owner on 2026-11-23: STAGED. (Had the owner chosen strict, the conditions marked strict_phase would have moved into the pre-execution set.)"
 conditions:
-- {id: C-Q1a-1, decision: Q1a, phase: pre, kind: condition, text: "the canonical manifest contract is reviewed and accepted", status: open, evidence: null}
+- {id: C-Q1a-1, decision: Q1a, phase: pre, kind: condition, text: "the canonical manifest contract is reviewed and accepted", status: verified, verified_on: "2026-12-04", evidence: {path: docs/design/time-evidence/t3-owner-statements-2026-12-04.md, must_contain: "A CIC-T3-MANIFEST/1 szerződés és a meghatározott 92 rekordos hatókör elfogadva."}}
 - {id: C-Q1a-2, decision: Q1a, phase: pre, kind: condition, text: "the manifest builder and verifier are tested and shown to fail for the right reasons (22 checks, the mutations are caught)", status: verified, verified_on: "2026-11-23", evidence: {path: docs/evidence/time-manifest/results/selftest-manifest-output.txt, must_contain: "self-test: all as expected"}}
 - {id: C-Q1a-3, decision: Q1a, phase: pre, kind: condition, text: "a dry run over the clones builds a manifest that equals EXACTLY the inventory's expected set of the 92 open records (the same identifiers, commits and refs; the check compares the sets, not the count) and the verifier confirms every record against git", status: verified, verified_on: "2026-11-23", evidence: {path: docs/evidence/time-manifest/results/DRYRUN-manifest.txt, must_contain: "count: 92"}}
 - {id: C-Q1a-4, decision: Q1a, phase: capture, needs_tokens: true, kind: condition, text: "the manifest that is time-stamped is built at EXECUTION time from the then-current commits, equals the then-current expected set exactly, is verified, and its digest recorded", status: open, evidence: null}
@@ -115,3 +115,19 @@ conditions:
 - {id: C-CAP-2, decision: Q6, phase: capture, needs_tokens: true, kind: condition, text: "the raw tokens and the certificate chains are placed in at least TWO separate storage locations immediately after the capture and read back with their digests verified (a placement that is not read back is not counted as a success)", status: open, evidence: null}
 - {id: C-CAP-3, decision: Q6, phase: capture, needs_tokens: true, kind: condition, text: "the FINAL package (with both raw tokens and the certificate chains) is assembled, its digest recorded, and it is read back from the prepared locations with the digest verified", status: open, evidence: null}
 - {id: C-PRES-1, decision: Q6, phase: preserve, needs_tokens: true, kind: condition, text: "the final package is in all THREE copies, and a restore drill with a cryptographic check from EACH copy of the FINAL package has passed", status: open, evidence: null}
+# THE FIRST TIME STAMP (the owner's direction of 2026-12-04): its own, smaller readiness, so that the first stamp does not wait for every precondition of the end state. It changes NOTHING in the decisions, conditions and
+# state machine above: the end state (two authorities, the preserved copies) stays required there. Which conditions the first stamp needs is fixed in the check (FIRST_REQUIRES and one complete group of FIRST_AUTHORITIES),
+# not in this file. Its GO is a separate owner record (t3-first-stamp-go.yaml, absent today).
+first_stamp:
+  statement:
+    kind: owner_statement
+    date: "2026-12-04"
+    reference: "docs/design/time-evidence/t3-owner-statements-2026-12-04.md (S1 and S2)"
+    authenticity: "a transcribed statement: NOT signed and not verifiable by this repository; the check verifies its FORM only"
+    verbatim: |
+      A D3-2(b) tartalék irányát elfogadom: az első időbélyeg elkészítése ne függjön valamennyi végleges tárolási előfeltételtől. A konkrét végrehajtás előtt azonban szükséges a manifest jóváhagyása, a TSA felhasználási jogosultsága, a végrehajtó megnevezése és a visszaellenőrizhető helyi/offline mentés.
+      Javasolt első bélyegzési célnap december 8., belső végső határidő december 15.
+  dates: {target: "2026-12-08", internal_latest: "2026-12-15"}
+  conditions:
+  - {id: C-FS-1, decision: Q6, phase: pre, kind: condition, text: "a local copy and an offline copy location for the first stamp are named and prepared, and a dry-run package (the manifest, the verification procedure; NO token) is read back from each with its digest verified", status: open, evidence: null}
+
