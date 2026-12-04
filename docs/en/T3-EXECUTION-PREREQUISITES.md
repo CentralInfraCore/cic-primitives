@@ -112,5 +112,5 @@ The record carries this as its own block, `first_stamp`, with its own verdict (`
 
 Limits: the capture of a single token is not modelled (the capture conditions of the full machine speak of both authorities and need the full GO); both authorities must stamp the **same final digest**, so the manifest of the first stamp has to be kept byte for byte for the second, and a changed record or record set needs a new owner decision; the manifest covers the 92 records, **not** the commit signatures of the CIC repositories.
 
-**To be clarified by the owner:** the statement of 2026-12-04 names an end state with two authorities and **two** storage places; decision Q6 of 2026-11-23 requires **three** copies in at least two failure domains. Q6 is left as it is.
+**Clarified by the owner (S3, 2026-12-04):** the end state remains **three** copies in at least two independent failure domains, as decision Q6 of 2026-11-23 requires; the mention of two storage places in S1 did not lower that to two copies.
 
