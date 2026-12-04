@@ -41,7 +41,16 @@ def prepared_digest_of(rp, ip, root, extra=()):
     return m.prepared_digest(rec, lambda c: "pre" if (strict and c.get("strict_phase") == "pre") else c.get("phase"), json.load(open(ip, encoding="utf-8")))
 
 
-def build(root, mut=None, inv_mut=None, man_mut=None, confirm=True, order="staged", verify=("pre",), go=None, go_mut=None, inv_after_go=None):
+def first_digest_of(rp, ip, root):
+    """the digest a first-stamp GO must bind: computed by the check's own functions on the same record"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("chk", CHECK); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    rec = yaml.safe_load(open(rp, encoding="utf-8")); inv = json.load(open(ip, encoding="utf-8"))
+    _, used = m.first_stamp(rec, {d["id"]: d for d in rec["decisions"]}, root, next(c["boundary"] for c in inv["classes"] if c["id"] == "registry"))
+    return m.first_digest(rec, used, inv)
+
+
+def build(root, mut=None, inv_mut=None, man_mut=None, confirm=True, order="staged", verify=("pre",), go=None, go_mut=None, inv_after_go=None, first=(), first_go=None, first_go_mut=None):
     """a temporary root with the real record made into a fixture: decisions confirmed, the listed phases verified with fixture evidence, optionally a GO record bound to the prepared state"""
     rec = yaml.safe_load(open(REC, encoding="utf-8")); inv = json.load(open(INV, encoding="utf-8"))
     os.makedirs(os.path.join(root, "evidence"), exist_ok=True)
@@ -56,6 +65,9 @@ def build(root, mut=None, inv_mut=None, man_mut=None, confirm=True, order="stage
             c["status"] = "verified"; c["verified_on"] = "2026-11-24"; c["evidence"] = {"path": "evidence/fixture.txt", "must_contain": "all good"}
             if c.get("needs_tokens"):
                 c["evidence"]["sha256"] = fxsha                                   # the evidence of a token condition is digest-bound
+    for c in rec["first_stamp"]["conditions"] + rec["conditions"]:             # the conditions the fixture verifies for the first stamp only
+        if c["id"] in first and c["status"] != "verified":
+            c["status"] = "verified"; c["verified_on"] = "2026-12-05"; c["evidence"] = {"path": "evidence/fixture.txt", "must_contain": "all good"}
     if confirm:
         for d in rec["decisions"]:
             d["status"] = "confirmed"; d["confirmation"] = {"stated_by": "owner", "date": "2026-11-24", "reference": "fixture"}
@@ -85,7 +97,12 @@ def build(root, mut=None, inv_mut=None, man_mut=None, confirm=True, order="stage
         inv_mut(inv)
     rp, ip = os.path.join(root, "rec.yaml"), os.path.join(root, "inv.json")
     open(rp, "w", encoding="utf-8").write(yaml.safe_dump(rec, sort_keys=False)); json.dump(inv, open(ip, "w"))
-    args = ["--record", rp, "--inventory", ip, "--root", root, "--go", os.path.join(root, "no-go.yaml")]
+    args = ["--record", rp, "--inventory", ip, "--root", root, "--go", os.path.join(root, "no-go.yaml"), "--first-go", os.path.join(root, "no-first-go.yaml")]
+    if first_go:
+        g = {"go_format": 1, "gate": "t3-first-stamp", "stated_by": "owner", "date": "2026-12-06", "reference": "fixture", "prepared_digest": first_digest_of(rp, ip, root)}
+        if first_go_mut:
+            first_go_mut(g)
+        gp = os.path.join(root, "first-go.yaml"); open(gp, "w", encoding="utf-8").write(yaml.safe_dump(g, sort_keys=False)); args[args.index("--first-go") + 1] = gp
     if go:
         g = {"go_format": 1, "gate": "t3-execution", "stated_by": "owner", "date": "2026-11-25", "reference": "fixture", "prepared_digest": prepared_digest_of(rp, ip, root)}
         if go_mut:
@@ -199,7 +216,7 @@ def main():
         report("C planted: " + name, rc == 1 and bool(named) and verdict(o) == "INVALID", "exit=%d verdict=%s needle=%s" % (rc, verdict(o), needle))
     for name, newdoc, needle in (("the decisions table of the document edited by hand (Q2 marked proposed)", doc.replace("| Q2 | the time-stamp authorities | **confirmed** |", "| Q2 | the time-stamp authorities | **proposed** |", 1), "doc.table.decisions"),
                                  ("the conditions table of the document edited by hand (C-Q6-1 marked verified)", doc.replace("| C-Q6-1 | Q6 | pre | condition | **open** |", "| C-Q6-1 | Q6 | pre | condition | **verified** |", 1), "doc.table.conditions"),
-                                 ("the document states other counts of the conditions", doc.replace("**5 of the 15 pre-execution conditions are verified**", "**2 of the 15 pre-execution conditions are verified**", 1), "doc.counts"),
+                                 ("the document states other counts of the conditions", doc.replace("**6 of the 15 pre-execution conditions are verified**", "**2 of the 15 pre-execution conditions are verified**", 1), "doc.counts"),
                                  ("the document without the decisions table markers", doc.replace("<!-- BEGIN DECISIONS TABLE -->", "", 1), "doc.markers.decisions")):
         dd = tempfile.mkdtemp()
         try:
@@ -208,6 +225,44 @@ def main():
         finally:
             shutil.rmtree(dd, ignore_errors=True)
         report("C planted (document): " + name, rc == 1 and verdict(o) == "INVALID" and any(l.startswith("FAIL-EXPECT") and needle in l for l in o.splitlines()), "exit=%d needle=%s" % (rc, needle))
+    rc, o = run(["--first-stamp"])
+    report("E real record: the first time stamp is NOT_PREPARED (the executor, the copies and a complete authority are open), no invalidity", rc == 1 and "T3 first time stamp: NOT_PREPARED" in o and "FIRST-UNMET condition C-Q3-1 is open" in o and "FIRST-UNMET condition C-FS-1 is open" in o and "FIRST-UNMET no authority is complete" in o and "FIRST-UNMET condition C-Q1a-1" not in o and "FAIL-EXPECT" not in o, "exit=%d" % rc)
+    digi = ("C-Q3-1", "C-FS-1", "C-Q2-3"); glob = ("C-Q3-1", "C-FS-1", "C-Q2-4", "C-Q2-5", "C-Q2-6")
+    closed = dict(verify=())                                                   # nothing else of the full record is verified
+    for name, kw, want, rc_want in (("with DigiCert complete, the executor and the copies: PREPARED_FOR_OWNER_GO although the full record is NOT_PREPARED", dict(first=digi), "PREPARED_FOR_OWNER_GO", 0),
+                                    ("with GlobalSign complete instead: PREPARED_FOR_OWNER_GO", dict(first=glob), "PREPARED_FOR_OWNER_GO", 0),
+                                    ("its own GO record: GO_RECORDED", dict(first=digi, first_go=True), "GO_RECORDED", 0),
+                                    ("without the executor: NOT_PREPARED", dict(first=("C-FS-1", "C-Q2-3")), "NOT_PREPARED", 1),
+                                    ("without the local and offline copy: NOT_PREPARED", dict(first=("C-Q3-1", "C-Q2-3")), "NOT_PREPARED", 1),
+                                    ("without the permission to use any authority: NOT_PREPARED", dict(first=("C-Q3-1", "C-FS-1", "C-Q2-4", "C-Q2-5")), "NOT_PREPARED", 1)):
+        d = tempfile.mkdtemp()
+        try:
+            rc, o = run(build(d, **dict(closed, **kw)) + ["--first-stamp"])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        report("E " + name, rc == rc_want and "T3 first time stamp: %s" % want in o and verdict(o) == "NOT_PREPARED" and "FAIL-EXPECT" not in o, "exit=%d" % rc)
+    own = lambda r: r["first_stamp"]["conditions"][0]
+    for name, kw, needle in (("the first-stamp block removed", dict(), "first.missing"),
+                             ("no recorded statement behind the first stamp", dict(mut=lambda r: r["first_stamp"]["statement"].__setitem__("verbatim", "")), "first.statement"),
+                             ("the first-stamp target after its internal latest date", dict(mut=lambda r: r["first_stamp"]["dates"].__setitem__("target", "2026-12-20")), "first.dates"),
+                             ("the copy condition dropped from the block", dict(mut=lambda r: r["first_stamp"].__setitem__("conditions", [])), "first.requires.C-FS-1"),
+                             ("the executor condition moved out of the pre phase", dict(mut=lambda r: cond(r, "C-Q3-1").__setitem__("phase", "preserve")), "first.requires.C-Q3-1"),
+                             ("the copy condition verified without evidence", dict(mut=lambda r: own(r).update(status="verified", verified_on="2026-12-05", evidence=None)), "condition.evidence.C-FS-1"),
+                             ("a first-stamp GO bound to another state", dict(first=digi, first_go=True, first_go_mut=lambda g: g.__setitem__("prepared_digest", "0" * 64)), "firstgo.digest"),
+                             ("a first-stamp GO that is the full gate's", dict(first=digi, first_go=True, first_go_mut=lambda g: g.__setitem__("gate", "t3-execution")), "firstgo.format"),
+                             ("a first-stamp GO while it is not prepared", dict(first=("C-Q3-1",), first_go=True), "firstgo.not-prepared")):
+        d = tempfile.mkdtemp()
+        try:
+            if needle == "first.missing":
+                rec = yaml.safe_load(open(REC, encoding="utf-8")); del rec["first_stamp"]
+                rp = os.path.join(d, "rec.yaml"); open(rp, "w", encoding="utf-8").write(yaml.safe_dump(rec, sort_keys=False))
+                rc, o = run(["--record", rp])
+            else:
+                rc, o = run(build(d, **dict(closed, **kw)))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        named = [l for l in o.splitlines() if l.startswith("FAIL-EXPECT") and needle in l]
+        report("E planted: " + name, rc == 1 and bool(named) and "T3 first time stamp: INVALID" in o, "exit=%d needle=%s" % (rc, needle))
     rc, o = run(["--record", "/nonexistent/record.yaml"])
     report("D infra: the record is unreadable (exit 2, not a detection)", rc == 2 and "INCOMPLETE" in o, "exit=%d" % rc)
     print("self-test: %s" % ("all as expected" if not bad else "%d problem(s)" % bad))
