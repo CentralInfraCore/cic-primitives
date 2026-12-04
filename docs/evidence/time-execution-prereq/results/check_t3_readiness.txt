@@ -1,0 +1,21 @@
+id    status     pre-execution conditions verified
+Q1a   confirmed  2 of 3
+Q1b   confirmed  1 of 1
+Q2    confirmed  2 of 7
+Q3    confirmed  0 of 1
+Q6    confirmed  0 of 3
+Q6a   confirmed  0 of 0
+phases (order STAGED): pre 5 of 15 verified, capture 0 of 4, preserve 0 of 7
+UNMET pre-execution condition C-Q1a-1 is open: the canonical manifest contract is reviewed and accepted
+UNMET pre-execution condition C-Q2-3 is open: DigiCert: the terms of use of the endpoint and the permission to use it are verified (none
+UNMET pre-execution condition C-Q2-4 is open: GlobalSign: RFC 3161 compatibility, the digest-based API and the request form are verified
+UNMET pre-execution condition C-Q2-5 is open: GlobalSign: the TSA certificate chain and a trust anchor from an independent source are ob
+UNMET pre-execution condition C-Q2-6 is open: GlobalSign: the terms of service, the eligibility and the access (an account, credentials)
+UNMET pre-execution condition C-Q2-7 is open: the two authorities are shown to be organisationally independent (different operators and 
+UNMET pre-execution condition C-Q3-1 is open: the executor of the time-stamping is named by the owner
+UNMET pre-execution condition C-Q6-1 is open: storage location A: immutable object storage with versioning and compliance retention of a
+UNMET pre-execution condition C-Q6-2 is open: storage location B: a second, independent provider is provisioned and the same dry-run pac
+UNMET pre-execution condition C-Q6-5 is open: custody and access are documented for the locations: a named holder, separate credentials,
+owner confirmations: recorded statements, NOT authenticated by this check (the form is verified, the author is not)
+execution GO: none recorded (and it cannot be recorded in the prerequisites file)
+T3 time-stamping: NOT_PREPARED

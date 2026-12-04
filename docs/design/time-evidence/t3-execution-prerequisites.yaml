@@ -1,0 +1,117 @@
+# THE T3 DECISIONS AS PROPOSED, AND THE PREREQUISITES OF THE TIME-STAMPING (the 92 open records). A RECORD, documentation only: it performs nothing. It keeps four things apart:
+#  (1) the DECISIONS (Q1a, Q1b, Q2, Q3, Q6, Q6a): the requirements that become binding when the owner confirms them. They were `proposed` (a reviewer's recommendation of 2026-11-23); the owner confirmed all six in a statement the same day (`owner_statement` below), Q6a with the order `staged`.
+#      A confirmation is a RECORDED STATEMENT (`stated_by: owner`, a date, a reference): this repository cannot authenticate who wrote it, and the check says so.
+#  (2) the CONDITIONS, each in a PHASE: `pre` (must be verified BEFORE the owner's GO), `capture` (can only be verified AFTER the GO, when the tokens exist), `preserve` (the end state, verified after the capture);
+#      each is `open` until it has evidence that the check can read. Under the STRICT preservation order the `strict_phase: pre` conditions move from `preserve` to `pre`.
+#      A condition that `needs_tokens` (it can only be true when the RFC 3161 tokens exist) is NEVER pre-execution, in either order, and its evidence must be DIGEST-BOUND (`evidence.sha256`).
+#  (3) the GO to perform the time-stamping: a SEPARATE owner act (docs/design/time-evidence/t3-execution-go.yaml, absent today); `execution_go` here is null and this file can never state it.
+#  (4) the state machine: NOT_PREPARED -> PREPARED_FOR_OWNER_GO -> (the GO record) GO_RECORDED -> EVIDENCE_CAPTURED -> PRESERVATION_COMPLETE. NONE of these is an authorisation; the check never gives the GO.
+# Checked by docs/evidence/time-execution-prereq/check_t3_readiness.py.
+prerequisites_format: 2
+source: {kind: reviewer_recommendation, date: 2026-11-23, reference: "the review text pasted into the working session by the owner on 2026-11-23, headed 'T3 - javasolt tulajdonosi hatarozatok' (the five proposed resolutions Q1a, Q1b, Q2, Q3, Q6) and the review of the same day that proposed the staged order (Q6a)", authenticity: "a transcribed recommendation: not signed, not verifiable by this repository; it is NOT an owner decision until the owner confirms it"}
+execution_go: null
+owner_statement:
+  kind: owner_statement
+  date: 2026-11-23
+  reference: "the owner's message of 2026-11-23 headed 'T3 - tulajdonosi dontes es korlatozott GO', passed into the working session on the head ad3e89f20f3d30db005b0e1a0b0c5e6af438a3f0"
+  authenticity: "a transcribed statement: NOT signed and not verifiable by this repository; the check verifies its FORM only"
+  verbatim: |
+    **T3 – tulajdonosi döntés és korlátozott GO**
+
+    A T3 `ad3e89f20f3d30db005b0e1a0b0c5e6af438a3f0` fejen rögzített döntési javaslatok alapján:
+
+    - **Q1a: CONFIRMED** – mind a 92 rekord, pontos rekordbájt-digestekkel és teljes halmazellenőrzéssel.
+    - **Q1b: CONFIRMED** – a három lejárt template történeti megőrzése, az UNKNOWN rekord külön vizsgálata; újraaláírás vagy kivonás külön döntés.
+    - **Q2: CONFIRMED** – két szervezetileg független RFC 3161 TSA. A DigiCert és a GlobalSign csak feltételes jelölt, végleges választás a feltételek bizonyítása után.
+    - **Q3: CONFIRMED** – cél 2026-11-30, belső végső határ 2026-12-15.
+    - **Q6: CONFIRMED** – három példány, legalább két független hibadomén, legalább tízéves tervezett megőrzés, évenkénti ellenőrzés és bizonyítékmegújítási terv.
+    - **Q6a: CONFIRMED, chosen: staged** – a GO előtt két előkészített, visszaellenőrzött tárolási hely; az időbélyegzés után azonnali kétpéldányos megőrzés; legkésőbb december 15-ig a teljes hárompéldányos megőrzés ellenőrzése.
+
+    A határozatokat különítsd el a teljesítendő feltételektől és a tényleges végrehajtási GO-tól.
+
+    **Korlátozott GO:** engedélyezem a DigiCert és a GlobalSign szolgáltatói feltételeinek, RFC 3161-kompatibilitásának, trust anchorjainak, TSA-láncainak és hozzáférési feltételeinek kizárólag olvasási alapú kutatását, valamint ennek bizonyítékokkal alátámasztott dokumentálását.
+
+    A kutatás eredménye nem automatikus feltételteljesítés. Ahol nincs megfelelő bizonyíték, maradjon OPEN.
+
+    **HOLD:** tárolók kiépítése, időbélyegzés, kulcshasználat, merge, implementáció, CI-módosítás, normatív publikálás, G-0 lezárás és factory-naplók feltöltése.
+
+    A lezáró PR csak a dokumentációs feladat lezárása és a végső review után nyitható, kizárólag CI-bizonyíték beszerzésére, külön merge-engedély nélkül.
+
+    Egy dolgot még hozzátennék: **a Q2 szolgáltatói kutatását párhuzamosan kezelném az S3/S10 tárolási döntés előkészítésével**. A november 30-i célhoz nem a manifest algoritmusa jelenti már a fő kockázatot, hanem a külső szolgáltatások hozzáférhetősége és a bizonyítékok biztonságos megőrzése.
+limited_go: {scope: "read-only research of the terms, RFC 3161 compatibility, trust anchors, TSA chains and access conditions of DigiCert and GlobalSign, documented with evidence; the result is not an automatic fulfilment of a condition (docs/en/T3-TSA-PROVIDER-RESEARCH.md)", not_covered: "building the storage, time-stamping, any key use, merge, implementation, CI changes, normative publication, the G-0 closure, the upload of the factory logs", date: 2026-11-23}
+dates: {target: "2026-11-30", internal_latest: "2026-12-15"}
+decisions:
+- id: Q1a
+  status: confirmed
+  confirmation: {stated_by: owner, date: "2026-11-23", reference: "the owner statement of 2026-11-23 (owner_statement above)"}
+  topic: scope and the manifest
+  requirements:
+  - "All 92 open records are in scope (the 90 countersigned records of the cic-schema-registry and the 2 cic-yang release records)."
+  - "One canonical manifest: for each record its identifier, the SHA-256 of the EXACT record bytes, the repository and the commit and tag references (docs/en/T3-MANIFEST-CONTRACT.md); the manifest holds EXACTLY the expected set of records of the inventory (the same identifiers, commits and refs), not merely the same number."
+  - "The digest of the manifest's WHOLE byte stream is what is time-stamped."
+- id: Q1b
+  status: confirmed
+  confirmation: {stated_by: owner, date: "2026-11-23", reference: "the owner statement of 2026-11-23 (owner_statement above)"}
+  topic: the ended and the unknown template releases
+  requirements:
+  - "The three ended template releases (base@0.5.0, base@0.6.0, golang@0.6.0) are kept as HISTORICAL evidence; their earlier validity is NOT regarded as proved."
+  - "Re-signing or retirement of them only by a separate owner decision."
+  - "The UNKNOWN state of schema-registry@0.1.0 is settled by a separate investigation."
+- id: Q2
+  status: confirmed
+  confirmation: {stated_by: owner, date: "2026-11-23", reference: "the owner statement of 2026-11-23 (owner_statement above)"}
+  topic: the time-stamp authorities
+  requirements:
+  - "FINAL requirement: two organisationally INDEPENDENT RFC 3161 time-stamp authorities, both tied to the same canonical digest."
+  - "CONDITIONAL choice: the primary candidate is DigiCert, the second candidate GlobalSign; the final selection only after the terms of service, access and the verification chain of each are verified (the conditions C-Q2-*)."
+- id: Q3
+  status: confirmed
+  confirmation: {stated_by: owner, date: "2026-11-23", reference: "the owner statement of 2026-11-23 (owner_statement above)"}
+  topic: the schedule
+  requirements:
+  - "Execution target: 2026-11-30. Internal latest date: 2026-12-15."
+  - "The certificate end of 2026-12-31 13:22:39 UTC is not used as a planned execution time."
+- id: Q6
+  status: confirmed
+  confirmation: {stated_by: owner, date: "2026-11-23", reference: "the owner statement of 2026-11-23 (owner_statement above)"}
+  topic: custody and preservation (the end state)
+  requirements:
+  - "The manifest, the records, the RFC 3161 tokens, the TSA certificates and the verification aids in at least THREE copies in at least TWO independent storage failure domains: one in immutable object storage, one at a second independent provider, one offline or isolated archive."
+  - "The preserved package holds the record bytes (or a digest-verified restorable source), the canonical manifest, the RAW token of each authority, the certificate chains and the frozen version of the verification procedure."
+  - "Retention at least 10 years (a PLANNING minimum, not a statement of a legal obligation of the CIC), a restore and cryptographic check every year, and a planned evidence-renewal mechanism for the weakening of hash algorithms and TSA chains."
+- id: Q6a
+  status: confirmed
+  confirmation: {stated_by: owner, date: "2026-11-23", reference: "the owner statement of 2026-11-23 (owner_statement above)"}
+  chosen: staged
+  topic: "the ORDER of the preservation (chosen by the owner: staged)"
+  requirements:
+  - "STAGED (recommended by the review, with STRICT preconditions): at least TWO separate, verified storage locations are prepared BEFORE the GO (provisioned, a dry-run package read back with its digest verified); the two raw tokens and the certificate chains are placed in both locations IMMEDIATELY after the capture and read back; the three-copy preservation with the restore drills is complete by the internal latest date (2026-12-15)."
+  - "STRICT: all THREE storage locations are prepared and verified BEFORE the GO, with a DRY-RUN package (no real tokens) read back from each and restore drills with that package passed (the conditions marked strict_phase move into the pre-execution set); this puts the target date at risk. In BOTH orders the FINAL package with the raw tokens exists only after the capture and is verified there: a strict order never demands evidence that cannot exist before the GO."
+  - "CHOSEN by the owner on 2026-11-23: STAGED. (Had the owner chosen strict, the conditions marked strict_phase would have moved into the pre-execution set.)"
+conditions:
+- {id: C-Q1a-1, decision: Q1a, phase: pre, kind: condition, text: "the canonical manifest contract is reviewed and accepted", status: open, evidence: null}
+- {id: C-Q1a-2, decision: Q1a, phase: pre, kind: condition, text: "the manifest builder and verifier are tested and shown to fail for the right reasons (22 checks, the mutations are caught)", status: verified, verified_on: "2026-11-23", evidence: {path: docs/evidence/time-manifest/results/selftest-manifest-output.txt, must_contain: "self-test: all as expected"}}
+- {id: C-Q1a-3, decision: Q1a, phase: pre, kind: condition, text: "a dry run over the clones builds a manifest that equals EXACTLY the inventory's expected set of the 92 open records (the same identifiers, commits and refs; the check compares the sets, not the count) and the verifier confirms every record against git", status: verified, verified_on: "2026-11-23", evidence: {path: docs/evidence/time-manifest/results/DRYRUN-manifest.txt, must_contain: "count: 92"}}
+- {id: C-Q1a-4, decision: Q1a, phase: capture, needs_tokens: true, kind: condition, text: "the manifest that is time-stamped is built at EXECUTION time from the then-current commits, equals the then-current expected set exactly, is verified, and its digest recorded", status: open, evidence: null}
+- {id: C-Q1b-1, decision: Q1b, phase: preserve, kind: condition, text: "the bytes of the three ended template releases are in the preserved package", status: open, evidence: null}
+- {id: C-Q1b-2, decision: Q1b, phase: preserve, kind: condition, text: "an investigation settles the UNKNOWN state of schema-registry@0.1.0 (no certificate, a validity of TBD)", status: open, evidence: null}
+- {id: C-Q1b-3, decision: Q1b, phase: pre, kind: constraint, text: "no re-signing and no retirement of the ended template releases without a separate owner decision", status: verified, verified_on: "2026-11-23", evidence: {path: docs/design/time-evidence/t3-execution-prerequisites.yaml, must_contain: "only by a separate owner decision"}}
+- {id: C-Q2-1, decision: Q2, phase: pre, kind: condition, text: "DigiCert: RFC 3161 compatibility of its service for the request form used (a documented endpoint; the three tokens of 2026-11-03 are evidence of past behaviour, not of the terms)", status: verified, verified_on: "2026-11-23", evidence: {path: docs/evidence/time-tsa-research/results/check_tsa_research.txt, must_contain: "C-Q2-1 supported"}}
+- {id: C-Q2-2, decision: Q2, phase: pre, kind: condition, text: "DigiCert: the PUBLISHED TSA certificate chain (responders, time-stamping CA) and a trust anchor from an independent source are obtained and checked, and the verification procedure that will be applied later to the tokens is named and tested (it needs no token: the chain of the tokens themselves is C-CAP-1)", status: verified, verified_on: "2026-11-23", evidence: {path: docs/evidence/time-tsa-research/results/check_tsa_research.txt, must_contain: "C-Q2-2 supported"}}
+- {id: C-Q2-3, decision: Q2, phase: pre, kind: condition, text: "DigiCert: the terms of use of the endpoint and the permission to use it are verified (none were found on 2026-11-03)", status: open, evidence: null}
+- {id: C-Q2-4, decision: Q2, phase: pre, kind: condition, text: "GlobalSign: RFC 3161 compatibility, the digest-based API and the request form are verified", status: open, evidence: null}
+- {id: C-Q2-5, decision: Q2, phase: pre, kind: condition, text: "GlobalSign: the TSA certificate chain and a trust anchor from an independent source are obtained and checked", status: open, evidence: null}
+- {id: C-Q2-6, decision: Q2, phase: pre, kind: condition, text: "GlobalSign: the terms of service, the eligibility and the access (an account, credentials) are verified", status: open, evidence: null}
+- {id: C-Q2-7, decision: Q2, phase: pre, kind: condition, text: "the two authorities are shown to be organisationally independent (different operators and different trust roots)", status: open, evidence: null}
+- {id: C-Q3-1, decision: Q3, phase: pre, kind: condition, text: "the executor of the time-stamping is named by the owner", status: open, evidence: null}
+- {id: C-Q6-1, decision: Q6, phase: pre, kind: condition, text: "storage location A: immutable object storage with versioning and compliance retention of at least 10 years is provisioned, and a dry-run package (the manifest, the verification procedure) is read back with its digest verified (the storage decision S3 and the account S10 are still open; nothing exists)", status: open, evidence: null}
+- {id: C-Q6-2, decision: Q6, phase: pre, kind: condition, text: "storage location B: a second, independent provider is provisioned and the same dry-run package is read back with its digest verified", status: open, evidence: null}
+- {id: C-Q6-3, decision: Q6, phase: preserve, strict_phase: pre, kind: condition, text: "storage location C (an offline or isolated archive) is prepared and the DRY-RUN package is placed in it and read back with its digest verified (no real token is needed or used)", status: open, evidence: null}
+- {id: C-Q6-4, decision: Q6, phase: preserve, strict_phase: pre, kind: condition, text: "a DRY-RUN package with the layout the contract names (record bytes or a digest-verified source, the manifest, the frozen verification procedure, the certificate-chain slots; NO real token) is assembled and read back from EACH prepared location", status: open, evidence: null}
+- {id: C-Q6-5, decision: Q6, phase: pre, kind: condition, text: "custody and access are documented for the locations: a named holder, separate credentials, recovery, a successor (S10)", status: open, evidence: null}
+- {id: C-Q6-6, decision: Q6, phase: preserve, strict_phase: pre, kind: condition, text: "a restore drill with the DRY-RUN package from EACH prepared location, with a cryptographic check, has passed, and the yearly schedule is recorded", status: open, evidence: null}
+- {id: C-Q6-7, decision: Q6, phase: preserve, strict_phase: pre, kind: condition, text: "an evidence-renewal mechanism is planned (re-time-stamping before a hash algorithm or a TSA chain weakens)", status: open, evidence: null}
+- {id: C-CAP-1, decision: Q2, phase: capture, needs_tokens: true, kind: condition, text: "each authority's RAW token is verified offline at its own signed time against an independently obtained trust anchor, for the SAME manifest digest; the responder certificate and chain carried by or matching the NEW tokens are verified with the procedure named in C-Q2-2", status: open, evidence: null}
+- {id: C-CAP-2, decision: Q6, phase: capture, needs_tokens: true, kind: condition, text: "the raw tokens and the certificate chains are placed in at least TWO separate storage locations immediately after the capture and read back with their digests verified (a placement that is not read back is not counted as a success)", status: open, evidence: null}
+- {id: C-CAP-3, decision: Q6, phase: capture, needs_tokens: true, kind: condition, text: "the FINAL package (with both raw tokens and the certificate chains) is assembled, its digest recorded, and it is read back from the prepared locations with the digest verified", status: open, evidence: null}
+- {id: C-PRES-1, decision: Q6, phase: preserve, needs_tokens: true, kind: condition, text: "the final package is in all THREE copies, and a restore drill with a cryptographic check from EACH copy of the FINAL package has passed", status: open, evidence: null}
