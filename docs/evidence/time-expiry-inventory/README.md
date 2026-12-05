@@ -12,6 +12,23 @@ For `docs/en/T3-EXPIRY-RISK-ASSESSMENT-AND-DECISION-PLAN.md`. **A read-only inve
 
 Run (from this directory): `python3 inventory.py --clones <dir with the clones> --out results/inventory.json` (needs the clones and network for the tag fetch), `python3 check_inventory.py > results/check_inventory.txt`, `python3 selftest_inventory.py > results/selftest-inventory-output.txt`. Python 3 with PyYAML, and `openssl`.
 
+## The refresh of 2026-12-05: the four expectations that failed
+
+A fresh inventory against the documents of 2026-11-23 failed four expectations (measured before any change here):
+
+| Expectation | Cause | Resolution |
+|---|---|---|
+| `doc.table.boundaries` | only the instant in the column header (2026-11-23 to 2026-12-05); no class, count or boundary changed | table rendered again |
+| `doc.table.evidence` | only the registry commit in the row label (`3d493d591b86` to `bc8759637ca8`) | table rendered again |
+| `doc.table.verifiers` | the registry release verifier changed (the security fix merged as `bc87596`): other line numbers, the two lines naming `ts`; the Relay commit (`b1b4345e2c3a` to `c823610fde19`), same line | table rendered again, the two sentences that said no line names `ts` corrected (en, hu) |
+| `verifiers.registry.ts-unchecked` | the expectation was "no line names `ts`". Line 41 declares `cic_countersign.ts` as covered by no signature, line 136 lists it among the permitted members of the block; neither reads the value | the inventory records the text of each anchor line; the expectation accepts only these two declarations, each once, and fails on any other line naming `ts` or a line without its text (three planted faults) |
+
+The claim itself is unchanged: the countersign `ts` is neither signed nor checked. The expectation reads lines, not behaviour: a read of the member written without the word `ts` would not be seen.
+
+**Identity of the 92 records** (the dry-run manifests of 2026-11-23 and 2026-12-05 compared line by line): the same 92 record identifiers; the SHA-256 and size of every record unchanged; no record added or removed; the commit field of the 90 registry lines differs.
+
+**The consequence for the execution:** the expected set pins the registry commit, so between the acceptance of this inventory and the time stamping nothing may be merged into the registry `main` (a merge freeze, an owner discipline: nothing here enforces it). The baseline of 2026-12-05 is a separate time-stamping item.
+
 ## Not shown
 
 The behaviour of the verifiers (the check proves the anchors, the behaviour is read from the code; the primitives verifier was measured with a fixed clock in the T3 work); the verification of commit signatures; the Relay deployment's use of the chain; revocation; repositories that were not cloned; the terms of any time-stamp authority.
