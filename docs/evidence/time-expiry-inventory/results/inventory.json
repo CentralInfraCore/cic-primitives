@@ -10,7 +10,12 @@
    ],
    "path": "tools/compiler.py",
    "regex": "now\\s*=\\s*datetime\\.datetime\\.now\\(datetime\\.timezone\\.utc\\)",
-   "repo": "cic-primitives"
+   "repo": "cic-primitives",
+   "texts": [
+    "now = datetime.datetime.now(datetime.timezone.utc)",
+    "now = datetime.datetime.now(datetime.timezone.utc)",
+    "now = datetime.datetime.now(datetime.timezone.utc)"
+   ]
   },
   {
    "commit": "411ce8070445b8ed16c7e62dfd216d5e2ebf13ad",
@@ -21,75 +26,110 @@
    ],
    "path": "tools/compiler.py",
    "regex": "expired on|Certificate not valid",
-   "repo": "cic-primitives"
+   "repo": "cic-primitives",
+   "texts": [
+    "return False, f\"Certificate not valid: {not_before.date()} \u2192 {not_after.date()}\"",
+    "return False, f\"{label} expired on {not_after.date()}\""
+   ]
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "label": "registry.verifier.time-words",
    "lines": [],
    "path": "tools/registrylib/verify.py",
    "regex": "not_valid|not_before|not_after|datetime|expire|time\\.time|utcnow",
-   "repo": "cic-schema-registry"
+   "repo": "cic-schema-registry",
+   "texts": []
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "label": "registry.verifier.signed-payload",
    "lines": [
-    20,
-    254,
-    256,
-    257
+    26,
+    136,
+    392,
+    394,
+    395
    ],
    "path": "tools/registrylib/verify.py",
    "regex": "signed_payload",
-   "repo": "cic-schema-registry"
+   "repo": "cic-schema-registry",
+   "texts": [
+    "digest (`cic_countersign.signed_payload` must say \"build_hash\"),",
+    "frozenset({\"authority\", \"signed_payload\", \"sign\", \"workflow\", \"ts\"}),",
+    "if countersign.get(\"signed_payload\") != \"build_hash\":",
+    "f\"{path}: cic_countersign.signed_payload is \"",
+    "f\"{countersign.get('signed_payload')!r}, expected 'build_hash' \""
+   ]
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "label": "registry.verifier.embedded-root",
    "lines": [
-    17,
-    24,
-    54,
-    160,
-    161,
-    169,
-    183,
-    206,
-    271
+    23,
+    30,
+    70,
+    291,
+    292,
+    300,
+    314,
+    337,
+    409
    ],
    "path": "tools/registrylib/verify.py",
    "regex": "embedded",
-   "repo": "cic-schema-registry"
+   "repo": "cic-schema-registry",
+   "texts": [
+    "raw digest, verified with the public key embedded in",
+    "embedded in `cic_countersign.authority.root_certificate` -- not",
+    "the embedded root certificate. Never returned as a bare False: a",
+    "def _extract_embedded_pem(text: object, context: str) -> str:",
+    "\"\"\"The first PEM certificate block embedded in text; SignatureVerificationError if",
+    "f\"{context}: no embedded '-----BEGIN CERTIFICATE-----' block found\"",
+    "f\"{context}: certificate issuer does not match the embedded \"",
+    "\"embedded root certificate\"",
+    "root_pem = _extract_embedded_pem("
+   ]
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "label": "registry.verifier.ts-words",
-   "lines": [],
+   "lines": [
+    41,
+    136
+   ],
    "path": "tools/registrylib/verify.py",
    "regex": "\\bts\\b",
-   "repo": "cic-schema-registry"
+   "repo": "cic-schema-registry",
+   "texts": [
+    "`cic_countersign.ts` are covered by no signature: they are not evidence of",
+    "frozenset({\"authority\", \"signed_payload\", \"sign\", \"workflow\", \"ts\"}),"
+   ]
   },
   {
-   "commit": "b1b4345e2c3a6cdddc02caa254a04b3de1e8d227",
+   "commit": "c823610fde198107c350ee094e94859bb29671c7",
    "label": "relay.verifier.verify-options",
    "lines": [
     155
    ],
    "path": "core/cabinet/pki_verify.go",
    "regex": "x509\\.VerifyOptions\\{",
-   "repo": "CIC_Relay"
+   "repo": "CIC_Relay",
+   "texts": [
+    "verifyOpts := x509.VerifyOptions{"
+   ]
   },
   {
-   "commit": "b1b4345e2c3a6cdddc02caa254a04b3de1e8d227",
+   "commit": "c823610fde198107c350ee094e94859bb29671c7",
    "label": "relay.verifier.current-time",
    "lines": [],
    "path": "core/cabinet/pki_verify.go",
    "regex": "CurrentTime",
-   "repo": "CIC_Relay"
+   "repo": "CIC_Relay",
+   "texts": []
   }
  ],
- "as_of": "2026-11-23T17:18:46Z",
+ "as_of": "2026-12-05T13:43:57Z",
  "chain": [
   {
    "file": "root.pem",
@@ -219,7 +259,7 @@
  "clones": {
   "CIC_Relay": {
    "branch": "main",
-   "head": "b1b4345e2c3a6cdddc02caa254a04b3de1e8d227"
+   "head": "c823610fde198107c350ee094e94859bb29671c7"
   },
   "base-repo": {
    "branch": "main",
@@ -231,7 +271,7 @@
   },
   "cic-schema-registry": {
    "branch": "main",
-   "head": "3d493d591b8663cf53c74fa80664474581c91951"
+   "head": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2"
   },
   "cic-yang": {
    "branch": "main",
@@ -242,630 +282,630 @@
  "inventory_format": 2,
  "open_records": [
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/compute/cloud-provider-adapter/cloud-provider-adapter.v0.2.3-src2026.yaml",
    "path": "general/compute/cloud-provider-adapter/cloud-provider-adapter.v0.2.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/compute/compute-resource/compute-resource.v0.2.3-src2026.yaml",
    "path": "general/compute/compute-resource/compute-resource.v0.2.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/compute/compute-resource/compute-resource.v0.2.4-src2026.yaml",
    "path": "general/compute/compute-resource/compute-resource.v0.2.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/compute/compute-resource/compute-resource.v0.2.5-src2026.yaml",
    "path": "general/compute/compute-resource/compute-resource.v0.2.5-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/compute/compute-resource/compute-resource.v0.2.6-src2026.yaml",
    "path": "general/compute/compute-resource/compute-resource.v0.2.6-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/compute/compute-resource/compute-resource.v0.2.7-src2026.yaml",
    "path": "general/compute/compute-resource/compute-resource.v0.2.7-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/compute/hypervisor-adapter/hypervisor-adapter.v0.2.3-src2026.yaml",
    "path": "general/compute/hypervisor-adapter/hypervisor-adapter.v0.2.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/compute/hypervisor-adapter/hypervisor-adapter.v0.2.4-src2026.yaml",
    "path": "general/compute/hypervisor-adapter/hypervisor-adapter.v0.2.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/compute/ipmi-adapter/ipmi-adapter.v0.2.3-src2026.yaml",
    "path": "general/compute/ipmi-adapter/ipmi-adapter.v0.2.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/compute/ipmi-adapter/ipmi-adapter.v0.2.4-src2026.yaml",
    "path": "general/compute/ipmi-adapter/ipmi-adapter.v0.2.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/kubernetes/cloud-managed-adapter/cloud-managed-adapter.v0.1.2-src2026.yaml",
    "path": "general/kubernetes/cloud-managed-adapter/cloud-managed-adapter.v0.1.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/kubernetes/k3s-adapter/k3s-adapter.v0.1.2-src2026.yaml",
    "path": "general/kubernetes/k3s-adapter/k3s-adapter.v0.1.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/kubernetes/kubernetes-cluster/kubernetes-cluster.v0.1.2-src2026.yaml",
    "path": "general/kubernetes/kubernetes-cluster/kubernetes-cluster.v0.1.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/kubernetes/kubernetes-cluster/kubernetes-cluster.v0.1.4-src2026.yaml",
    "path": "general/kubernetes/kubernetes-cluster/kubernetes-cluster.v0.1.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/kubernetes/kubernetes-cluster/kubernetes-cluster.v0.1.5-src2026.yaml",
    "path": "general/kubernetes/kubernetes-cluster/kubernetes-cluster.v0.1.5-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/kubernetes/kubernetes-node/kubernetes-node.v0.1.2-src2026.yaml",
    "path": "general/kubernetes/kubernetes-node/kubernetes-node.v0.1.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/kubernetes/kubernetes-node/kubernetes-node.v0.1.4-src2026.yaml",
    "path": "general/kubernetes/kubernetes-node/kubernetes-node.v0.1.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/kubernetes/kubernetes-node/kubernetes-node.v0.1.5-src2026.yaml",
    "path": "general/kubernetes/kubernetes-node/kubernetes-node.v0.1.5-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/kubernetes/kubernetes-node/kubernetes-node.v0.1.6-src2026.yaml",
    "path": "general/kubernetes/kubernetes-node/kubernetes-node.v0.1.6-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/kubernetes/kubespray-adapter/kubespray-adapter.v0.1.2-src2026.yaml",
    "path": "general/kubernetes/kubespray-adapter/kubespray-adapter.v0.1.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/kubernetes/rke2-adapter/rke2-adapter.v0.1.2-src2026.yaml",
    "path": "general/kubernetes/rke2-adapter/rke2-adapter.v0.1.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/kubernetes/talos-adapter/talos-adapter.v0.1.2-src2026.yaml",
    "path": "general/kubernetes/talos-adapter/talos-adapter.v0.1.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/network/dhcp-service/dhcp-service.v0.1.0-src2026.yaml",
    "path": "general/network/dhcp-service/dhcp-service.v0.1.0-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/network/dhcp-service/dhcp-service.v0.1.1-src2026.yaml",
    "path": "general/network/dhcp-service/dhcp-service.v0.1.1-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/network/network-interface/network-interface.v0.4.1-src2026.yaml",
    "path": "general/network/network-interface/network-interface.v0.4.1-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/network/network-interface/network-interface.v0.4.2-src2026.yaml",
    "path": "general/network/network-interface/network-interface.v0.4.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/network/network-interface/network-interface.v0.4.3-src2026.yaml",
    "path": "general/network/network-interface/network-interface.v0.4.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/network/network-interface/network-interface.v0.4.4-src2026.yaml",
    "path": "general/network/network-interface/network-interface.v0.4.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/network/network-space/network-space.v0.1.0-src2026.yaml",
    "path": "general/network/network-space/network-space.v0.1.0-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/network/ovs-adapter/ovs-adapter.v0.4.1-src2026.yaml",
    "path": "general/network/ovs-adapter/ovs-adapter.v0.4.1-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/network/ovs-adapter/ovs-adapter.v0.4.2-src2026.yaml",
    "path": "general/network/ovs-adapter/ovs-adapter.v0.4.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/network/subnet/subnet.v0.1.0-src2026.yaml",
    "path": "general/network/subnet/subnet.v0.1.0-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/network/switch-netconf-adapter/switch-netconf-adapter.v0.4.1-src2026.yaml",
    "path": "general/network/switch-netconf-adapter/switch-netconf-adapter.v0.4.1-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/network/switch-netconf-adapter/switch-netconf-adapter.v0.4.2-src2026.yaml",
    "path": "general/network/switch-netconf-adapter/switch-netconf-adapter.v0.4.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/primitives/cic-primitives/cic-primitives.v0.2.0-src2026.yaml",
    "path": "general/primitives/cic-primitives/cic-primitives.v0.2.0-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/storage/storage-adapter/storage-adapter.v0.1.2-src2026.yaml",
    "path": "general/storage/storage-adapter/storage-adapter.v0.1.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/storage/storage-resource/storage-resource.v0.1.2-src2026.yaml",
    "path": "general/storage/storage-resource/storage-resource.v0.1.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/storage/storage-resource/storage-resource.v0.1.3-src2026.yaml",
    "path": "general/storage/storage-resource/storage-resource.v0.1.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/storage/storage-resource/storage-resource.v0.1.4-src2026.yaml",
    "path": "general/storage/storage-resource/storage-resource.v0.1.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:general/storage/storage-resource/storage-resource.v0.1.5-src2026.yaml",
    "path": "general/storage/storage-resource/storage-resource.v0.1.5-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:providers/oracle-cloud/network/network-space/network-space.v0.1.0-src2026.yaml",
    "path": "providers/oracle-cloud/network/network-space/network-space.v0.1.0-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:providers/oracle-cloud/network/subnet/subnet.v0.1.0-src2026.yaml",
    "path": "providers/oracle-cloud/network/subnet/subnet.v0.1.0-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/cic-switchport-vlan/cic-switchport-vlan.v0.1.0-src2026.yaml",
    "path": "standards/yang/cic-switchport-vlan/cic-switchport-vlan.v0.1.0-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/cic-switchport-vlan/cic-switchport-vlan.v0.1.1-src2026.yaml",
    "path": "standards/yang/cic-switchport-vlan/cic-switchport-vlan.v0.1.1-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.3-src2026.yaml",
    "path": "standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.4-src2026.yaml",
    "path": "standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.5-src2026.yaml",
    "path": "standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.5-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.6-src2026.yaml",
    "path": "standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.6-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.7-src2026.yaml",
    "path": "standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.7-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.8-src2026.yaml",
    "path": "standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.8-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.9-src2026.yaml",
    "path": "standards/yang/cic-yang-block-schema/cic-yang-block-schema.v0.1.9-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-base/ietf-interfaces-base.v0.1.3-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-base/ietf-interfaces-base.v0.1.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-base/ietf-interfaces-base.v0.1.4-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-base/ietf-interfaces-base.v0.1.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-base/ietf-interfaces-base.v0.1.5-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-base/ietf-interfaces-base.v0.1.5-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-l2vlan/ietf-interfaces-l2vlan.v0.1.0-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-l2vlan/ietf-interfaces-l2vlan.v0.1.0-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-l2vlan/ietf-interfaces-l2vlan.v0.1.1-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-l2vlan/ietf-interfaces-l2vlan.v0.1.1-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-l2vlan/ietf-interfaces-l2vlan.v0.1.2-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-l2vlan/ietf-interfaces-l2vlan.v0.1.2-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-l2vlan/ietf-interfaces-l2vlan.v0.1.3-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-l2vlan/ietf-interfaces-l2vlan.v0.1.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-logical/ietf-interfaces-logical.v0.1.3-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-logical/ietf-interfaces-logical.v0.1.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-logical/ietf-interfaces-logical.v0.1.4-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-logical/ietf-interfaces-logical.v0.1.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-logical/ietf-interfaces-logical.v0.1.5-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-logical/ietf-interfaces-logical.v0.1.5-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-logical/ietf-interfaces-logical.v0.1.6-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-logical/ietf-interfaces-logical.v0.1.6-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-physical/ietf-interfaces-physical.v0.1.3-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-physical/ietf-interfaces-physical.v0.1.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-physical/ietf-interfaces-physical.v0.1.4-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-physical/ietf-interfaces-physical.v0.1.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-physical/ietf-interfaces-physical.v0.1.5-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-physical/ietf-interfaces-physical.v0.1.5-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-physical/ietf-interfaces-physical.v0.1.6-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-physical/ietf-interfaces-physical.v0.1.6-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-physical/ietf-interfaces-physical.v0.1.7-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-physical/ietf-interfaces-physical.v0.1.7-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-physical/ietf-interfaces-physical.v0.1.8-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-physical/ietf-interfaces-physical.v0.1.8-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-tunnel/ietf-interfaces-tunnel.v0.1.3-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-tunnel/ietf-interfaces-tunnel.v0.1.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-tunnel/ietf-interfaces-tunnel.v0.1.4-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-tunnel/ietf-interfaces-tunnel.v0.1.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-tunnel/ietf-interfaces-tunnel.v0.1.5-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-tunnel/ietf-interfaces-tunnel.v0.1.5-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-tunnel/ietf-interfaces-tunnel.v0.1.6-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-tunnel/ietf-interfaces-tunnel.v0.1.6-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-vlan/ietf-interfaces-vlan.v0.1.3-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-vlan/ietf-interfaces-vlan.v0.1.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-vlan/ietf-interfaces-vlan.v0.1.4-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-vlan/ietf-interfaces-vlan.v0.1.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-vlan/ietf-interfaces-vlan.v0.1.5-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-vlan/ietf-interfaces-vlan.v0.1.5-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-vlan/ietf-interfaces-vlan.v0.1.6-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-vlan/ietf-interfaces-vlan.v0.1.6-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-vlan/ietf-interfaces-vlan.v0.1.7-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-vlan/ietf-interfaces-vlan.v0.1.7-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-interfaces-vlan/ietf-interfaces-vlan.v0.1.8-src2026.yaml",
    "path": "standards/yang/ietf-interfaces-vlan/ietf-interfaces-vlan.v0.1.8-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-ip-v4/ietf-ip-v4.v0.1.3-src2026.yaml",
    "path": "standards/yang/ietf-ip-v4/ietf-ip-v4.v0.1.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-ip-v4/ietf-ip-v4.v0.1.4-src2026.yaml",
    "path": "standards/yang/ietf-ip-v4/ietf-ip-v4.v0.1.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-ip-v6/ietf-ip-v6.v0.1.3-src2026.yaml",
    "path": "standards/yang/ietf-ip-v6/ietf-ip-v6.v0.1.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-ip-v6/ietf-ip-v6.v0.1.4-src2026.yaml",
    "path": "standards/yang/ietf-ip-v6/ietf-ip-v6.v0.1.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-ip-v6/ietf-ip-v6.v0.1.5-src2026.yaml",
    "path": "standards/yang/ietf-ip-v6/ietf-ip-v6.v0.1.5-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-lldp/ietf-lldp.v0.1.3-src2026.yaml",
    "path": "standards/yang/ietf-lldp/ietf-lldp.v0.1.3-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-lldp/ietf-lldp.v0.1.4-src2026.yaml",
    "path": "standards/yang/ietf-lldp/ietf-lldp.v0.1.4-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-lldp/ietf-lldp.v0.1.5-src2026.yaml",
    "path": "standards/yang/ietf-lldp/ietf-lldp.v0.1.5-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-lldp/ietf-lldp.v0.1.6-src2026.yaml",
    "path": "standards/yang/ietf-lldp/ietf-lldp.v0.1.6-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-nat/ietf-nat.v0.1.0-src2026.yaml",
    "path": "standards/yang/ietf-nat/ietf-nat.v0.1.0-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-nat/ietf-nat.v0.1.1-src2026.yaml",
    "path": "standards/yang/ietf-nat/ietf-nat.v0.1.1-src2026.yaml",
    "ref": "branch:main",
    "repo": "cic-schema-registry"
   },
   {
-   "commit": "3d493d591b8663cf53c74fa80664474581c91951",
+   "commit": "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2",
    "id": "cic-schema-registry:standards/yang/ietf-nat/ietf-nat.v0.1.2-src2026.yaml",
    "path": "standards/yang/ietf-nat/ietf-nat.v0.1.2-src2026.yaml",
    "ref": "branch:main",
@@ -1048,7 +1088,7 @@
    "status": "ok"
   },
   {
-   "detail": "4 line(s)",
+   "detail": "5 line(s)",
    "id": "anchor:registry.verifier.signed-payload",
    "kind": "verifier-anchor",
    "status": "ok"
@@ -1060,7 +1100,7 @@
    "status": "ok"
   },
   {
-   "detail": "0 line(s)",
+   "detail": "2 line(s)",
    "id": "anchor:registry.verifier.ts-words",
    "kind": "verifier-anchor",
    "status": "ok"
