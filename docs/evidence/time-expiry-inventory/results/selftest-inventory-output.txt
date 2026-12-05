@@ -34,7 +34,9 @@ C planted: the state of a class does not follow from its boundary (an ended clas
 C planted: the registry class's earliest certificate end differs from the kept Source CA                               OK exit=1 needle=consistent.registry-source-ca
 C planted: the inventory's Source CA end differs from the kept certificate                                             OK exit=1 needle=chain.dates.source-ca.pem
 C planted: the registry verifier gains a time word                                                                     OK exit=1 needle=verifiers.registry.time-agnostic
-C planted: the registry verifier starts to name ts                                                                     OK exit=1 needle=verifiers.registry.ts-unchecked
+C planted: the registry verifier starts to read ts                                                                     OK exit=1 needle=verifiers.registry.ts-unchecked
+C planted: a line naming ts is recorded without its text                                                               OK exit=1 needle=verifiers.registry.ts-unchecked
+C planted: a declaration of ts appears twice                                                                           OK exit=1 needle=verifiers.registry.ts-unchecked
 C planted: the Relay chain verification gains a CurrentTime                                                            OK exit=1 needle=verifiers.relay.default-time
 C planted: the manifest stamps a release that is not a tag of the inventory                                            OK exit=1 needle=consistent.stamped-tag.v9.9.9
 C planted: the boundary table of the document says a stamp made now still helps an ended class                         OK exit=1 needle=doc.table.boundaries

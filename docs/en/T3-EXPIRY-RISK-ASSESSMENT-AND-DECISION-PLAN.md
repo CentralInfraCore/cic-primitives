@@ -26,7 +26,7 @@ The earliest end of the **main chain** is the Source CA (13:22:39 UTC, the Devel
 Each class has its **own proved boundary**: the earliest end among the certificates the records themselves carry, and the validity the record declares for itself. Where a boundary could not be extracted the class says **UNKNOWN**; nothing is filled in from the main chain.
 
 <!-- BEGIN BOUNDARIES TABLE -->
-| Class | Records | Earliest proved certificate end | Declared record validity | State at 2026-11-23T17:18:46Z | Can a stamp made now still show existence before the boundary? |
+| Class | Records | Earliest proved certificate end | Declared record validity | State at 2026-12-05T13:43:57Z | Can a stamp made now still show existence before the boundary? |
 |---|---|---|---|---|---|
 | cic-schema-registry countersigned records | 90 | 2026-12-31T13:22:39Z (authority: CIC Source CA) | none declared | **open** | yes, only if the stamp is made before the boundary |
 | cic-primitives release records (the tags' own records) | 3 | 2026-12-31T13:22:39Z (authority: CIC Source CA) | none declared | **open** | yes, only if the stamp is made before the boundary |
@@ -47,13 +47,13 @@ Each class has its **own proved boundary**: the earliest end among the certifica
 <!-- BEGIN EVIDENCE TABLE -->
 | Class | Records | RFC 3161 time evidence of the record's existence | Evidence that the chain was valid at an earlier time | Note |
 |---|---|---|---|---|
-| cic-schema-registry countersigned records (main @ `3d493d591b86`) | 90 | **none** | **none** | countersign `ts` 2026-09-06T19:31:23Z to 2026-09-28T22:00:31Z: the countersigning service's own clock, covered by no signature; 90 distinct build hashes |
+| cic-schema-registry countersigned records (main @ `bc8759637ca8`) | 90 | **none** | **none** | countersign `ts` 2026-09-06T19:31:23Z to 2026-09-28T22:00:31Z: the countersigning service's own clock, covered by no signature; 90 distinct build hashes |
 | cic-primitives release records (the tags' own records) | 3 | **3 of 3** (DigiCert, 2026-11-03) | for the 3 stamped: the stamp time lies inside all four windows of the kept chain; no revocation information exists | tags `primitives/@v0.1.5`, `primitives/@v0.2.0`, `primitives/@v0.2.1` |
 | cic-yang release records (the tags' own records) | 2 | **none** | **none** | tags `yang/@v0.1.2`, `yang/@v0.1.3` |
 | template releases (base-repo `project.yaml`) | 4 with a signature block | **none** | **none** | `base@0.5.0` boundary 2026-10-05T20:23:22Z; `base@0.6.0` boundary 2026-08-06T06:05:02Z; `golang@0.6.0` boundary 2026-08-06T06:05:02Z; `schema-registry@0.1.0` boundary UNKNOWN |
 <!-- END EVIDENCE TABLE -->
 
-* **The countersign `ts` is not evidence of time.** The countersignature is over the `build_hash` (`signed_payload: build_hash`); the `ts` next to it is written by the countersigning service from its own clock and is **covered by no signature** (the registry verifier checks `signed_payload`, and the file has no line that names `ts`, section 5). Anyone who can edit the file can change it without breaking a signature.
+* **The countersign `ts` is not evidence of time.** The countersignature is over the `build_hash` (`signed_payload: build_hash`); the `ts` next to it is written by the countersigning service from its own clock and is **covered by no signature** (the registry verifier checks `signed_payload`; the only lines of the file that name `ts` declare it as covered by no signature and permit the member, and none reads its value, section 5). Anyone who can edit the file can change it without breaking a signature.
 * **Two different things must not be mixed:** the **existence** of a record at a time (an RFC 3161 token over its digest shows that it existed no later than the token's time) and **the validity of its chain at an earlier time** (that needs the stamp time to lie inside every certificate's window, plus information about revocation, which does not exist in any verifier of the inventory). The first column of the table is the first, the second column the second; for the 3 stamped releases the stamp time lies inside all four windows of the kept chain.
 * **The git history and GitHub carry times too**, but they are claims of the committer or of the platform: GitHub's push, merge and workflow-run times are the platform's assertion, retrievable only while the platform and the account exist, not a token that can be checked offline. They are corroboration, not proof.
 * The 10 records under `CIC_Relay/docs/evidence/forms-fit-probe/docs/` and the `TEST ONLY` golden record of the primitives tests are **fixtures**, not releases, and are not counted.
@@ -64,8 +64,8 @@ Each class has its **own proved boundary**: the earliest end among the certifica
 | Verifier | Reads the clock? | Evidence (recorded anchor lines at the pinned commit) |
 |---|---|---|
 | `cic-primitives` `tools/compiler.py` | **yes**, the validity of the certificate and of the root is judged at the moment of checking | `now = datetime.now(UTC)` at lines 364, 415, 578; `expired`/`not valid` refusals at lines 374, 424 (commit `411ce8070445`) |
-| `cic-schema-registry` `tools/registrylib/verify.py` | **no**: the file has 0 lines with a time word (`not_valid`, `not_before`, `not_after`, `datetime`, `expire`); the chain is checked by signature only, against the root **embedded in the record** (lines 17, 24, 54, 160) | `signed_payload` is `build_hash` (lines 20, 254, 256) and the file has 0 lines naming `ts`: the countersign `ts` is neither signed nor checked (commit `3d493d591b86`) |
-| `CIC_Relay` `core/cabinet/pki_verify.go` | **yes** (by default): `x509.VerifyOptions{` at line 155 with 0 lines naming `CurrentTime`, so Go checks the chain at the current time | commit `b1b4345e2c3a` |
+| `cic-schema-registry` `tools/registrylib/verify.py` | **no**: the file has 0 lines with a time word (`not_valid`, `not_before`, `not_after`, `datetime`, `expire`); the chain is checked by signature only, against the root **embedded in the record** (lines 23, 30, 70, 291) | `signed_payload` is `build_hash` (lines 26, 136, 392) and the 2 lines naming `ts` only declare the member (unsigned; permitted): the countersign `ts` is neither signed nor read (commit `bc8759637ca8`) |
+| `CIC_Relay` `core/cabinet/pki_verify.go` | **yes** (by default): `x509.VerifyOptions{` at line 155 with 0 lines naming `CurrentTime`, so Go checks the chain at the current time | commit `c823610fde19` |
 <!-- END VERIFIERS TABLE -->
 
 * **After a chain has ended**, the primitives verifier and the Relay chain verification refuse it: the first, for every record (measured earlier with a fixed clock, see the T3 work) and for any **new** signature as well, because the signing certificate is no longer valid; the second wherever it is given a certificate under that chain (read from the code and **not measured**; whether a Relay deployment uses this chain today is outside this inventory).
@@ -136,7 +136,7 @@ The statuses are `ok` (read and understood), `absent` (looked for, explicitly no
 
 ## 9. What this does not show
 
-* The inventory is a statement about **the commits it records** (`inventory.json`, `clones`), taken from fresh clones on 2026-11-23; the repositories move.
+* The inventory is a statement about **the commits it records** (`inventory.json`, `clones`), taken from fresh clones on 2026-12-05 (first taken 2026-11-23); the repositories move.
 * **Not examined:** the verification of commit signatures (the commit-msg hook's Vault signature) and any verifier of them; the Forms and the engine receipts; the Relay deployment's use of the chain; Vault key custody and the Root key store; revocation and OCSP; GitHub Actions attestations; the countersign service's own clock source; the records of repositories that were not cloned (archived and private ones); the top-level entries of the registry outside the record areas (listed in the inventory, 30 of them: documentation, tests, tools, configuration).
 * The boundary of a class is the **earliest end among the certificates the records carry and the validity they declare**; it is not an assertion about the date a record was signed, which is exactly what the missing time evidence would have shown.
 * The statements about the Relay and primitives verifiers are **read from the code** at the recorded lines (the primitives behaviour was measured with a fixed clock in the T3 work); the check proves the anchors, not the behaviour.
