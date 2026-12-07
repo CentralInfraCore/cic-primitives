@@ -248,8 +248,9 @@ def main(argv):
             p = os.path.join(clones, repo, path)
             if not os.path.isfile(p):
                 scope("anchor:" + label, "verifier-anchor", "not_found", "%s/%s is not in the clone" % (repo, path)); continue
-            lines = [i + 1 for i, l in enumerate(open(p, encoding="utf-8").read().splitlines()) if re.search(rx, l)]
-            inv["anchors"].append({"repo": repo, "path": path, "label": label, "regex": rx, "lines": lines, "commit": inv["clones"][repo]["head"]})
+            hits = [(i + 1, l.strip()) for i, l in enumerate(open(p, encoding="utf-8").read().splitlines()) if re.search(rx, l)]
+            lines = [n for n, _ in hits]
+            inv["anchors"].append({"repo": repo, "path": path, "label": label, "regex": rx, "lines": lines, "texts": [t for _, t in hits], "commit": inv["clones"][repo]["head"]})
             scope("anchor:" + label, "verifier-anchor", "ok", "%d line(s)" % len(lines))
         inv["open_records"].sort(key=lambda r: r["id"].encode("utf-8"))
         inv["complete"] = all(s["status"] in OK_STATUSES for s in inv["scope"])

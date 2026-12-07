@@ -6,7 +6,7 @@ Checks (a failure is a FAIL-EXPECT line, exit 1; an unreadable input is INCOMPLE
   chain       the four chain certificates of the inventory equal, by end and fingerprint, the certificates kept in evidence/time/digicert-2026-11-03/cic-chain (openssl reads them again)
   consistent  the registry class names the kept Source CA as its earliest certificate end; the three stamped releases of the manifest are tags of the inventory; a class's state follows from its boundary
               AT THE FULL UTC INSTANT of the inventory (ended only when the instant is after the boundary second)
-  verifiers   the claims about the three verifiers rest on the recorded anchors (the registry verifier has NO time word and names no `ts`, the primitives verifier reads the clock, the Relay chain
+  verifiers   the claims about the three verifiers rest on the recorded anchors (the registry verifier has NO time word and names `ts` only where it declares the member, the primitives verifier reads the clock, the Relay chain
               verification builds x509.VerifyOptions WITHOUT CurrentTime)
   doc         the tables of the review document (chain, boundaries, evidence, scope, verifiers) are exactly the tables rendered from the inventory and the manifest (nothing is hand-edited into them); the
               boundary table answers "can a stamp made now still show existence before the boundary" NO for every class whose boundary has passed, and UNKNOWN where a boundary could not be extracted
@@ -21,6 +21,11 @@ MANIFEST = os.path.join(REPO, "evidence", "time", "digicert-2026-11-03", "manife
 CHAIN = os.path.join(REPO, "evidence", "time", "digicert-2026-11-03", "cic-chain")
 MARK = {k: ("<!-- BEGIN %s TABLE -->" % k.upper(), "<!-- END %s TABLE -->" % k.upper()) for k in ("chain", "boundaries", "evidence", "scope", "verifiers")}
 OK = {"ok", "absent"}
+# The lines of the registry verifier that name `ts`: exactly these two, each once; both declare the member, neither reads its
+# value. A missing, repeated or additional line naming it fails the check and needs a new look at the code. The check reads
+# text; it is no evidence of the verifier's behaviour.
+TS_DECLARATIONS = ("`cic_countersign.ts` are covered by no signature: they are not evidence of",
+                   'frozenset({"authority", "signed_payload", "sign", "workflow", "ts"}),')
 MONTHS = {m: i + 1 for i, m in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])}
 fails = []
 
@@ -94,7 +99,7 @@ def render(inv, manifest):
     pc = an["primitives.verifier.now"]; pe = an["primitives.verifier.expired"]
     ver.append("| `cic-primitives` `tools/compiler.py` | **yes**, the validity of the certificate and of the root is judged at the moment of checking | `now = datetime.now(UTC)` at lines %s; `expired`/`not valid` refusals at lines %s (commit `%s`) |" % (", ".join(map(str, pc["lines"])), ", ".join(map(str, pe["lines"])), pc["commit"][:12]))
     rt = an["registry.verifier.time-words"]; rs = an["registry.verifier.signed-payload"]; re_ = an["registry.verifier.embedded-root"]
-    ver.append("| `cic-schema-registry` `tools/registrylib/verify.py` | **no**: the file has %d lines with a time word (`not_valid`, `not_before`, `not_after`, `datetime`, `expire`); the chain is checked by signature only, against the root **embedded in the record** (lines %s) | `signed_payload` is `build_hash` (lines %s) and the file has %d lines naming `ts`: the countersign `ts` is neither signed nor checked (commit `%s`) |" % (len(rt["lines"]), ", ".join(map(str, re_["lines"][:4])), ", ".join(map(str, rs["lines"][:3])), len(an["registry.verifier.ts-words"]["lines"]), rt["commit"][:12]))
+    ver.append("| `cic-schema-registry` `tools/registrylib/verify.py` | **no**: the file has %d lines with a time word (`not_valid`, `not_before`, `not_after`, `datetime`, `expire`); the chain is checked by signature only, against the root **embedded in the record** (lines %s) | `signed_payload` is `build_hash` (lines %s) and the %d lines naming `ts` only declare the member (unsigned; permitted): the countersign `ts` is neither signed nor read (commit `%s`) |" % (len(rt["lines"]), ", ".join(map(str, re_["lines"][:4])), ", ".join(map(str, rs["lines"][:3])), len(an["registry.verifier.ts-words"]["lines"]), rt["commit"][:12]))
     vo = an["relay.verifier.verify-options"]; ct = an["relay.verifier.current-time"]
     ver.append("| `CIC_Relay` `core/cabinet/pki_verify.go` | **yes** (by default): `x509.VerifyOptions{` at line %s with %d lines naming `CurrentTime`, so Go checks the chain at the current time | commit `%s` |" % (", ".join(map(str, vo["lines"])), len(ct["lines"]), vo["commit"][:12]))
     return {"chain": "\n".join(chain), "boundaries": "\n".join(bt), "evidence": "\n".join(ev), "scope": "\n".join(st), "verifiers": "\n".join(ver)}
@@ -149,7 +154,8 @@ def main(argv):
     expect("verifiers.primitives.reads-clock", bool(an["primitives.verifier.now"]["lines"]) and bool(an["primitives.verifier.expired"]["lines"]), "no clock reading or expiry refusal recorded for the primitives verifier")
     expect("verifiers.relay.default-time", bool(an["relay.verifier.verify-options"]["lines"]) and an["relay.verifier.current-time"]["lines"] == [], "the Relay chain verification no longer builds VerifyOptions without CurrentTime")
     expect("verifiers.registry.ts-unsigned", bool(an["registry.verifier.signed-payload"]["lines"]), "no signed_payload anchor recorded")
-    expect("verifiers.registry.ts-unchecked", an["registry.verifier.ts-words"]["lines"] == [], "the registry verifier now names ts at %s" % an["registry.verifier.ts-words"]["lines"])
+    ts = an["registry.verifier.ts-words"]; texts = ts.get("texts", [])
+    expect("verifiers.registry.ts-unchecked", len(ts["lines"]) == len(TS_DECLARATIONS) and sorted(texts) == sorted(TS_DECLARATIONS), "the registry verifier does not name ts in exactly its two declarations, at %s" % ts["lines"])
     # doc
     for k, (b, e) in MARK.items():
         if b in doc and e in doc:
