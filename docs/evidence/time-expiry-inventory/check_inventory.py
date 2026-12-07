@@ -21,8 +21,9 @@ MANIFEST = os.path.join(REPO, "evidence", "time", "digicert-2026-11-03", "manife
 CHAIN = os.path.join(REPO, "evidence", "time", "digicert-2026-11-03", "cic-chain")
 MARK = {k: ("<!-- BEGIN %s TABLE -->" % k.upper(), "<!-- END %s TABLE -->" % k.upper()) for k in ("chain", "boundaries", "evidence", "scope", "verifiers")}
 OK = {"ok", "absent"}
-# The only lines of the registry verifier that may name `ts`: both declare the member, neither reads its value. Any other
-# line naming it (a read, a comparison, another sentence) fails the check and needs a new look at the code.
+# The lines of the registry verifier that name `ts`: exactly these two, each once; both declare the member, neither reads its
+# value. A missing, repeated or additional line naming it fails the check and needs a new look at the code. The check reads
+# text; it is no evidence of the verifier's behaviour.
 TS_DECLARATIONS = ("`cic_countersign.ts` are covered by no signature: they are not evidence of",
                    'frozenset({"authority", "signed_payload", "sign", "workflow", "ts"}),')
 MONTHS = {m: i + 1 for i, m in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])}
@@ -154,7 +155,7 @@ def main(argv):
     expect("verifiers.relay.default-time", bool(an["relay.verifier.verify-options"]["lines"]) and an["relay.verifier.current-time"]["lines"] == [], "the Relay chain verification no longer builds VerifyOptions without CurrentTime")
     expect("verifiers.registry.ts-unsigned", bool(an["registry.verifier.signed-payload"]["lines"]), "no signed_payload anchor recorded")
     ts = an["registry.verifier.ts-words"]; texts = ts.get("texts", [])
-    expect("verifiers.registry.ts-unchecked", len(texts) == len(ts["lines"]) and all(t in TS_DECLARATIONS for t in texts) and len(set(texts)) == len(texts), "the registry verifier names ts outside its two declarations, at %s" % ts["lines"])
+    expect("verifiers.registry.ts-unchecked", len(ts["lines"]) == len(TS_DECLARATIONS) and sorted(texts) == sorted(TS_DECLARATIONS), "the registry verifier does not name ts in exactly its two declarations, at %s" % ts["lines"])
     # doc
     for k, (b, e) in MARK.items():
         if b in doc and e in doc:
