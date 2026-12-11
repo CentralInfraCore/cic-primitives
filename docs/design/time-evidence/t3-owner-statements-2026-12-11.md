@@ -21,3 +21,20 @@ Passed into the working session by the owner. **Transcribed statement: not signe
 > A korábbi Q2 döntés és történeti evidenciák változatlanul megőrzendők.
 >
 > A tényleges digestküldés és időbélyegzés külön tulajdonosi GO-ig HOLD.
+
+## S5: the confirmation of Q2-A1, the executor and the order of the GO
+
+> A Q2-A1 módosítást megerősítem.
+>
+> GO a cic-primitives#62 merge-re, a 0eaf2a780c2517eb57d7180191316fb63965d81b headhez kötve.
+>
+> A FreeTSA kutatási célú használatát a dokumentált bizalmi korlátozásokkal elfogadom.
+>
+> A Stanford felé történő digestpublikálás egyelőre HOLD, ne blokkolja az első időbélyegzést.
+>
+> A végrehajtó a CIC tulajdonosa, Claude technikai közreműködésével.
+>
+> A tényleges bélyegzési GO-t a független offline példány visszaellenőrzése után adom meg.
+
+Sent into the working session by the owner on 2026-12-11, as pasted text. It is NOT the GO to perform a time stamping.
+
