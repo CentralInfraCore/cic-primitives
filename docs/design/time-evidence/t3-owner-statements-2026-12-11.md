@@ -38,3 +38,11 @@ Passed into the working session by the owner. **Transcribed statement: not signe
 
 Sent into the working session by the owner on 2026-12-11, as pasted text. It is NOT the GO to perform a time stamping.
 
+## S6: the GO for the offline copy
+
+> GO az offline evidenciacsomag másolásának és visszaellenőrzésének technikai végrehajtására.
+>
+> A C-FS-1 feltételt csak sikeres visszaolvasás után jelöld teljesítettnek.
+>
+> A tényleges időbélyegzés továbbra is külön GO-hoz kötött.
+

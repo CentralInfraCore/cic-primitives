@@ -229,14 +229,14 @@ def main():
             shutil.rmtree(dd, ignore_errors=True)
         report("C planted (document): " + name, rc == 1 and verdict(o) == "INVALID" and any(l.startswith("FAIL-EXPECT") and needle in l for l in o.splitlines()), "exit=%d needle=%s" % (rc, needle))
     rc, o = run(["--first-stamp"])
-    report("E real record: the first time stamp is NOT_PREPARED (only the local and offline copy is open), no invalidity", rc == 1 and "T3 first time stamp: NOT_PREPARED" in o and "FIRST-UNMET condition C-FS-1 is open" in o and "FIRST-UNMET condition C-Q3-1" not in o and "FIRST-UNMET no authority is complete" not in o and "FIRST-UNMET condition C-Q1a-1" not in o and "FAIL-EXPECT" not in o, "exit=%d" % rc)
+    report("E real record: the first time stamp is PREPARED_FOR_OWNER_GO and still not the GO, the full record is NOT_PREPARED", rc == 0 and "T3 first time stamp: PREPARED_FOR_OWNER_GO" in o and "FIRST-UNMET" not in o and "FAIL-EXPECT" not in o and verdict(o) == "NOT_PREPARED", "exit=%d" % rc)
     digi = ("C-Q3-1", "C-FS-1", "C-Q2-3"); glob = ("C-Q3-1", "C-FS-1", "C-Q2-4", "C-Q2-5", "C-Q2-6")
     closed = dict(verify=())                                                   # nothing else of the full record is verified
     for name, kw, want, rc_want in (("with DigiCert complete, the executor and the copies: PREPARED_FOR_OWNER_GO although the full record is NOT_PREPARED", dict(first=digi), "PREPARED_FOR_OWNER_GO", 0),
                                     ("with GlobalSign complete instead: PREPARED_FOR_OWNER_GO", dict(first=glob), "PREPARED_FOR_OWNER_GO", 0),
                                     ("its own GO record: GO_RECORDED", dict(first=digi, first_go=True), "GO_RECORDED", 0),
                                     ("without the executor: NOT_PREPARED", dict(first=("C-FS-1", "C-Q2-3"), mut=lambda r: cond(r, "C-Q3-1").update(status="open", evidence=None)), "NOT_PREPARED", 1),
-                                    ("without the local and offline copy: NOT_PREPARED", dict(first=("C-Q3-1", "C-Q2-3")), "NOT_PREPARED", 1),
+                                    ("without the local and offline copy: NOT_PREPARED", dict(first=("C-Q3-1", "C-Q2-3"), mut=lambda r: r["first_stamp"]["conditions"][0].update(status="open", evidence=None)), "NOT_PREPARED", 1),
                                     ("without the permission to use any authority: NOT_PREPARED", dict(first=("C-FS-1", "C-Q2-4", "C-Q2-5"), mut=lambda r: r["amendments"][0].update(status="proposed", confirmation=None)), "NOT_PREPARED", 1)):
         d = tempfile.mkdtemp()
         try:
@@ -266,7 +266,7 @@ def main():
                              ("the copy condition verified without evidence", dict(mut=lambda r: own(r).update(status="verified", verified_on="2026-12-05", evidence=None)), "condition.evidence.C-FS-1"),
                              ("a first-stamp GO bound to another state", dict(first=digi, first_go=True, first_go_mut=lambda g: g.__setitem__("prepared_digest", "0" * 64)), "firstgo.digest"),
                              ("a first-stamp GO that is the full gate's", dict(first=digi, first_go=True, first_go_mut=lambda g: g.__setitem__("gate", "t3-execution")), "firstgo.format"),
-                             ("a first-stamp GO while it is not prepared", dict(first=("C-Q3-1",), first_go=True), "firstgo.not-prepared")):
+                             ("a first-stamp GO while it is not prepared", dict(first=("C-Q3-1",), first_go=True, mut=lambda r: r["first_stamp"]["conditions"][0].update(status="open", evidence=None)), "firstgo.not-prepared")):
         d = tempfile.mkdtemp()
         try:
             if needle == "first.missing":

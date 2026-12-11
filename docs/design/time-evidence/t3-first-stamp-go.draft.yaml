@@ -7,13 +7,13 @@ stated_by: ""        # "owner", written only by the owner's decision
 date: ""             # the day of the decision
 reference: ""        # where the owner's statement is recorded
 # filled in when the prepared state exists (C-Q3-1, C-FS-1 and one complete authority group verified): the digest the check computes
-prepared_digest: ""
+prepared_digest: "f684ee7a8c374489fb541e8b646f3a717c0cea13d30405601a18ffde8a7ee6d4"   # of 2026-12-11; a change of the prepared state needs it recomputed
 # the owner's decisions this record is to carry (the check does not read these keys)
 executor: "the CIC owner, with Claude assisting technically"   # owner, 2026-12-11 (S5)
-offline_copy_location: ""
-accepted_authorities: []   # FreeTSA counts only once amendment Q2-A1 is confirmed in the prerequisites record
+offline_copy_location: "a USB flash drive kept by the owner (docs/design/time-evidence/t3-first-stamp-copy-readback-2026-12-11.md)"
+accepted_authorities: [FreeTSA]   # proposed for this GO: the only complete authority under the confirmed amendment Q2-A1
 public_digest_accepted: "HOLD"  # owner, 2026-12-11 (S5): the first stamp does not wait for Stanford
-manifest_sha256: ""        # the manifest rebuilt at execution time; on 2026-12-10 it was e8b457e62d9411fec5846215ffa91e2ea5ea5bbd7fd3540932d6180314592045
+manifest_sha256: "e8b457e62d9411fec5846215ffa91e2ea5ea5bbd7fd3540932d6180314592045"   # of 2026-12-10; the manifest is rebuilt at execution time and has to give this digest
 record_set:
   count_on_2026-12-10: 92
   registry_main_held_at: "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2"   # owner decision of 2026-12-11: unchanged until the set is stamped
