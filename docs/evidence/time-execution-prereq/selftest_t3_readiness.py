@@ -229,7 +229,7 @@ def main():
             shutil.rmtree(dd, ignore_errors=True)
         report("C planted (document): " + name, rc == 1 and verdict(o) == "INVALID" and any(l.startswith("FAIL-EXPECT") and needle in l for l in o.splitlines()), "exit=%d needle=%s" % (rc, needle))
     rc, o = run(["--first-stamp"])
-    report("E real record: the first time stamp is PREPARED_FOR_OWNER_GO and still not the GO, the full record is NOT_PREPARED", rc == 0 and "T3 first time stamp: PREPARED_FOR_OWNER_GO" in o and "FIRST-UNMET" not in o and "FAIL-EXPECT" not in o and verdict(o) == "NOT_PREPARED", "exit=%d" % rc)
+    report("E real record: the first time stamp is GO_RECORDED (the owner's GO of 2026-12-11), the full record is NOT_PREPARED", rc == 0 and "T3 first time stamp: GO_RECORDED" in o and "FIRST-UNMET" not in o and "FAIL-EXPECT" not in o and verdict(o) == "NOT_PREPARED", "exit=%d" % rc)
     digi = ("C-Q3-1", "C-FS-1", "C-Q2-3"); glob = ("C-Q3-1", "C-FS-1", "C-Q2-4", "C-Q2-5", "C-Q2-6")
     closed = dict(verify=())                                                   # nothing else of the full record is verified
     for name, kw, want, rc_want in (("with DigiCert complete, the executor and the copies: PREPARED_FOR_OWNER_GO although the full record is NOT_PREPARED", dict(first=digi), "PREPARED_FOR_OWNER_GO", 0),
@@ -255,6 +255,19 @@ def main():
                                     ("a confirmed amendment without the owner's confirmation: INVALID", dict(first=both, mut=lambda r: r["amendments"][0].update(confirmation=None)), "INVALID", 1)):
         with tempfile.TemporaryDirectory() as d:
             rc, o = run(build(d, **dict(closed, **kw)) + ["--first-stamp"])
+        report("E " + name, rc == rc_want and "T3 first time stamp: %s" % want in o, "exit=%d" % rc)
+
+    def stamper(status):
+        def mut(r):
+            propose_a1(r)
+            c = {x["id"]: x for x in r["first_stamp"]["conditions"]}
+            c["C-SP-5"].update(status="verified", verified_on="2026-12-11", evidence=c["C-FT-5"]["evidence"])
+            r["amendments"][1].update(status=status, confirmation={"stated_by": "owner", "date": "2026-12-11", "reference": "fixture"} if status == "confirmed" else None)
+        return mut
+    for name, status, want, rc_want in (("Stamper under a PROPOSED amendment does not count: NOT_PREPARED", "proposed", "NOT_PREPARED", 1),
+                                        ("Stamper under the CONFIRMED amendment with the accepted anchor: PREPARED_FOR_OWNER_GO", "confirmed", "PREPARED_FOR_OWNER_GO", 0)):
+        with tempfile.TemporaryDirectory() as d:
+            rc, o = run(build(d, **dict(closed, first=both, mut=stamper(status))) + ["--first-stamp"])
         report("E " + name, rc == rc_want and "T3 first time stamp: %s" % want in o, "exit=%d" % rc)
 
     own = lambda r: r["first_stamp"]["conditions"][0]
