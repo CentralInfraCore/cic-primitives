@@ -46,3 +46,25 @@ Sent into the working session by the owner on 2026-12-11, as pasted text. It is 
 >
 > A tényleges időbélyegzés továbbra is külön GO-hoz kötött.
 
+## S7: the GO of the first time stamp
+
+> GO a cic-primitives#63 merge-re, a 63cfe30799314412a82e09b2c692c3615c245500 headhez kötve.
+>
+> GO az első T3 időbélyegre a FreeTSA-val, az alábbi előkészítettségi digesthez kötve:
+>
+> f684ee7a8c374489fb541e8b646f3a717c0cea13d30405601a18ffde8a7ee6d4
+>
+> Az időbélyegzendő manifest SHA-256:
+>
+> e8b457e62d9411fec5846215ffa91e2ea5ea5bbd7fd3540932d6180314592045
+>
+> Eltérés esetén állj meg.
+>
+> Rögzítsd a végleges GO rekordot, hajtsd végre az első időbélyegzést, majd végezd el a teljes offline kriptográfiai ellenőrzést és a helyi, illetve offline példány aktualizálását.
+>
+> A Stanford digestpublikálása továbbra is HOLD.
+>
+> Az első időbélyegzés eredményét ne minősítsd a teljes T3 lezárásának.
+
+Sent into the working session by the owner on 2026-12-11, as pasted text.
+
