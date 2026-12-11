@@ -68,3 +68,21 @@ Sent into the working session by the owner on 2026-12-11, as pasted text. It is 
 
 Sent into the working session by the owner on 2026-12-11, as pasted text.
 
+
+## S8: the GO to repeat the request after the HTTP 500
+
+> GO a FreeTSA időbélyegzési kérés megismétlésére.
+>
+> - Változatlan request.tsq, manifest-digest és TSA-végpont.
+> - Legfeljebb három további kísérlet, közöttük legalább 15 perc.
+> - Minden kísérlet teljes HTTP-válaszának és időpontjának megőrzése.
+> - Az első érvényes, kriptográfiailag ellenőrzött token után állj meg.
+> - Váratlan tanúsítvány-, digest- vagy policy-eltérés esetén azonnali megállás.
+>
+> Az ismétlési engedélyt külön, az eredeti GO megőrzésével rögzítsd.
+>
+> A Stanford és a Stamper továbbra is HOLD.
+>
+> Az M1 és M2 fejlesztési szálakat a TSA rendelkezésre állása ne blokkolja.
+
+Sent into the working session by the owner on 2026-12-11, as pasted text.

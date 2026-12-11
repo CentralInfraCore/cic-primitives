@@ -1,0 +1,16 @@
+# The owner's GO to REPEAT the request of the first time stamp (2026-12-11, S8). It adds to t3-first-stamp-go.yaml, which stays as it was recorded; it changes nothing else.
+go_format: 1
+gate: t3-first-stamp-retry
+approved: true
+stated_by: owner
+date: "2026-12-11"
+reference: "docs/design/time-evidence/t3-owner-statements-2026-12-11.md (S8)"
+after: "attempt 1 of docs/design/time-evidence/t3-first-stamp-attempts.md (HTTP 500, no token)"
+request_sha256: "9a2a038890c4dad52c33a585a2407bd2a9081abf6be23ec14c10c4708d22c817"   # the same request.tsq, byte for byte
+manifest_sha256: "e8b457e62d9411fec5846215ffa91e2ea5ea5bbd7fd3540932d6180314592045"
+endpoint: "https://freetsa.org/tsr"
+max_further_attempts: 3
+min_interval_minutes: 15
+stop_at: "the first token that verifies cryptographically"
+stop_on: "an unexpected certificate, digest or policy difference"
+hold: [Stanford, Stamper]
