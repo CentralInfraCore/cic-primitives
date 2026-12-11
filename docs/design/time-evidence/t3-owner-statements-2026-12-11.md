@@ -98,3 +98,25 @@ Sent into the working session by the owner on 2026-12-11, as pasted text.
 
 Sent into the working session by the owner on 2026-12-11, as pasted text.
 
+## S10: Q2-A2 confirmed, Stamper, and the GO of one request
+
+> GO a cic-primitives#64 merge-re, a 47b7afd0a8433231b89e47bb395198ba74004408 headhez kötve.
+>
+> A Q2-A2 módosítást és a C-SP-5 dokumentált bizalmi korlátait elfogadom.
+>
+> A konkrét T3 manifest digest esetleges nyilvánosságát elfogadom.
+>
+> GO a Stamper diagnosztikai próbájára véletlen adattal. Sikeres kriptográfiai ellenőrzés esetén GO egyetlen valódi időbélyegzési kérésre az eredeti manifest-digesttel:
+>
+> e8b457e62d9411fec5846215ffa91e2ea5ea5bbd7fd3540932d6180314592045
+>
+> Az új előkészítettségi digest változása kizárólag a dokumentált Q2-A2 módosításból és a hozzá tartozó szolgáltatói feltételekből származhat.
+>
+> Az új GO rekordot a tényleges kérés előtt rögzítsd.
+>
+> A FreeTSA korábbi rekordjai változatlanok. A Stanford továbbra is HOLD.
+>
+> Új TSA-kutatási ciklust nem kérek.
+
+Sent into the working session by the owner on 2026-12-11, as pasted text (a draft of the decision with comments around it; the owner's sending it is the decision).
+
