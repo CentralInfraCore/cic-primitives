@@ -11,8 +11,23 @@ prepared_digest: ""
 # the owner's decisions this record is to carry (the check does not read these keys)
 executor: ""
 offline_copy_location: ""
-accepted_authorities: []   # DigiCert and/or FreeTSA; FreeTSA also needs the amendment of Q2 and of the check
+accepted_authorities: []   # FreeTSA counts only once amendment Q2-A1 is confirmed in the prerequisites record
+public_digest_accepted: ""  # the Stanford service publishes the manifest digest: a separate yes of the owner, or Stanford is not used
 manifest_sha256: ""        # the manifest rebuilt at execution time; on 2026-12-10 it was e8b457e62d9411fec5846215ffa91e2ea5ea5bbd7fd3540932d6180314592045
 record_set:
   count_on_2026-12-10: 92
   registry_main_held_at: "bc8759637ca89f15dd69f60ce1a236ea6ea9bfe2"   # owner decision of 2026-12-11: unchanged until the set is stamped
+
+# PRESERVATION AT THE CAPTURE (owner, 2026-12-11), into the project's own offline package, one directory per authority:
+#   manifest.txt and request.tsq        openssl ts -query -digest <sha256 of manifest.txt> -sha256 -cert -out request.tsq
+#   response.tsr                        the RAW reply, byte for byte (FreeTSA: curl -H "Content-Type: application/timestamp-query" --data-binary @request.tsq https://freetsa.org/tsr)
+#   ca.pem, tsa.crt                     the certificate chain
+#   crl.pem                             the CRL of the capture day
+#   policy/                             the terms and practice statement bytes in force, and the commit of this repository (the policy version applied)
+#   SHA256SUMS                          over all of the above; read back from the second copy
+# Verified at once, offline:
+#   openssl ts -verify -queryfile request.tsq -in response.tsr -CAfile ca.pem -untrusted tsa.crt
+#   openssl crl -in crl.pem -noout -CAfile ca.pem
+# Later, after the certificates ran out, at the token's own time: add -attime <unix time of the token>.
+# For the Stanford service: keep the whole record it returns (replies, certificates, CRLs) the same way.
+

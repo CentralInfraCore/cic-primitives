@@ -58,6 +58,9 @@ def build(root, mut=None, inv_mut=None, man_mut=None, confirm=True, order="stage
     fxsha = hashlib.sha256(b"fixture evidence: all good\n").hexdigest()
     strict = order == "strict"
     eff = lambda c: "pre" if (strict and c.get("strict_phase") == "pre") else c["phase"]
+    for c in rec["first_stamp"]["conditions"]:                                  # the evidence of the first stamp's own conditions, too
+        if c["status"] == "verified":
+            src = os.path.join(ROOT, c["evidence"]["path"]); dst = os.path.join(root, c["evidence"]["path"]); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy(src, dst)
     for c in rec["conditions"]:
         if c["status"] == "verified":                      # keep the real evidence files reachable under the temporary root
             src = os.path.join(ROOT, c["evidence"]["path"]); dst = os.path.join(root, c["evidence"]["path"]); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy(src, dst)
@@ -241,6 +244,17 @@ def main():
         finally:
             shutil.rmtree(d, ignore_errors=True)
         report("E " + name, rc == rc_want and "T3 first time stamp: %s" % want in o and verdict(o) == "NOT_PREPARED" and "FAIL-EXPECT" not in o, "exit=%d" % rc)
+    def confirm_a1(r):
+        r["amendments"][0].update(status="confirmed", confirmation={"stated_by": "owner", "date": "2026-12-11", "reference": "fixture"})
+    both = ("C-Q3-1", "C-FS-1")
+    for name, kw, want, rc_want in (("FreeTSA under the PROPOSED amendment does not count: NOT_PREPARED", dict(first=both), "NOT_PREPARED", 1),
+                                    ("FreeTSA under the CONFIRMED amendment, the executor and the copies: PREPARED_FOR_OWNER_GO", dict(first=both, mut=confirm_a1), "PREPARED_FOR_OWNER_GO", 0),
+                                    ("its GO record binds it: GO_RECORDED", dict(first=both, mut=confirm_a1, first_go=True), "GO_RECORDED", 0),
+                                    ("a confirmed amendment without the owner's confirmation: INVALID", dict(first=both, mut=lambda r: r["amendments"][0].update(status="confirmed")), "INVALID", 1)):
+        with tempfile.TemporaryDirectory() as d:
+            rc, o = run(build(d, **dict(closed, **kw)) + ["--first-stamp"])
+        report("E " + name, rc == rc_want and "T3 first time stamp: %s" % want in o, "exit=%d" % rc)
+
     own = lambda r: r["first_stamp"]["conditions"][0]
     for name, kw, needle in (("the first-stamp block removed", dict(), "first.missing"),
                              ("no recorded statement behind the first stamp", dict(mut=lambda r: r["first_stamp"]["statement"].__setitem__("verbatim", "")), "first.statement"),

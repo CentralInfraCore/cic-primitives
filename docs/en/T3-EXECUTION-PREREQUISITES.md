@@ -112,5 +112,7 @@ The record carries this as its own block, `first_stamp`, with its own verdict (`
 
 Limits: the capture of a single token is not modelled (the capture conditions of the full machine speak of both authorities and need the full GO); both authorities must stamp the **same final digest**, so the manifest of the first stamp has to be kept byte for byte for the second, and a changed record or record set needs a new owner decision; the manifest covers the 92 records, **not** the commit signatures of the CIC repositories.
 
+**Amendment Q2-A1 (2026-12-11, `proposed`).** The record's `amendments` block carries the owner's statement S4 (`t3-owner-statements-2026-12-11.md`): FreeTSA as a trust anchor of documented limitation for the research time stamping (conditions C-FT-1, C-FT-2, C-FT-4, C-FT-5; research C-FT-3, an independent anchor, **stays open**), the Stanford service as the candidate for the secondary public evidence (the authorities it relays are **not** accepted until evaluated by name), Stamper as reserve, the DigiCert correspondence off the critical path, and the one exception from the strict X.509 check, bound to FreeTSA's two certificates. **It counts only once confirmed**; the decision Q2 itself is unchanged, and so is the end state of two independent authorities.
+
 **Clarified by the owner (S3, 2026-12-04):** the end state remains **three** copies in at least two independent failure domains, as decision Q6 of 2026-11-23 requires; the mention of two storage places in S1 did not lower that to two copies.
 

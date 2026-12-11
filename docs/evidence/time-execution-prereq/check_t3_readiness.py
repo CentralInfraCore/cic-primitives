@@ -35,7 +35,8 @@ DOC = os.path.join(ROOT, "docs", "en", "T3-EXECUTION-PREREQUISITES.md")
 FIRSTGO = os.path.join(ROOT, "docs", "design", "time-evidence", "t3-first-stamp-go.yaml")
 FIRST_DECISIONS = ["Q1a", "Q2", "Q3"]
 FIRST_REQUIRES = ["C-Q1a-1", "C-Q1a-2", "C-Q1a-3", "C-Q3-1", "C-FS-1"]
-FIRST_AUTHORITIES = {"DigiCert": ["C-Q2-1", "C-Q2-2", "C-Q2-3"], "GlobalSign": ["C-Q2-4", "C-Q2-5", "C-Q2-6"]}
+FIRST_AUTHORITIES = {"DigiCert": ["C-Q2-1", "C-Q2-2", "C-Q2-3"], "GlobalSign": ["C-Q2-4", "C-Q2-5", "C-Q2-6"], "FreeTSA": ["C-FT-1", "C-FT-2", "C-FT-4", "C-FT-5"]}
+AMENDED_AUTHORITIES = {"FreeTSA": "Q2-A1"}   # an authority the confirmed decision does not name counts only under a CONFIRMED amendment
 DECISIONS = ["Q1a", "Q1b", "Q2", "Q3", "Q6", "Q6a"]
 PHASES = ("pre", "capture", "preserve")
 MARK = {"decisions": ("<!-- BEGIN DECISIONS TABLE -->", "<!-- END DECISIONS TABLE -->"), "conditions": ("<!-- BEGIN CONDITIONS TABLE -->", "<!-- END CONDITIONS TABLE -->")}
@@ -98,14 +99,28 @@ def first_stamp(rec, decs, root, boundary):
             bad("first.requires.%s" % i, "the condition the first stamp needs is not recorded")
         elif c.get("phase") != "pre" or c.get("needs_tokens"):
             bad("first.requires.%s" % i, "the condition the first stamp needs is not a pre-execution one")
+    amended = {}
+    for a in rec.get("amendments") or []:
+        st = a.get("statement") or {}
+        if not (a.get("decision") in DECISIONS and a.get("status") in ("proposed", "confirmed") and st.get("kind") == "owner_statement" and str(st.get("reference", "")).strip() and re.fullmatch(r"\d{4}-\d\d-\d\d", str(st.get("date", "")))):
+            bad("amendment.format.%s" % a.get("id"), "an amendment names a decision, a status and the owner's recorded statement")
+        elif a["status"] == "confirmed":
+            cf = a.get("confirmation") or {}
+            if not (cf.get("stated_by") == "owner" and re.fullmatch(r"\d{4}-\d\d-\d\d", str(cf.get("date", ""))) and str(cf.get("reference", "")).strip()):
+                bad("amendment.unconfirmed.%s" % a.get("id"), "a confirmed amendment needs the owner's recorded confirmation")
+            else:
+                amended[a.get("id")] = a
     ok = lambda i: (have.get(i) or {}).get("status") == "verified"
     miss = ["decision %s is not confirmed" % i for i in FIRST_DECISIONS if (decs.get(i) or {}).get("status") != "confirmed"]
     miss += ["condition %s is open" % i for i in FIRST_REQUIRES if not ok(i)]
-    complete = [n for n, g in FIRST_AUTHORITIES.items() if all(ok(i) for i in g)]
+    complete = [n for n, g in FIRST_AUTHORITIES.items() if all(ok(i) for i in g) and (n not in AMENDED_AUTHORITIES or AMENDED_AUTHORITIES[n] in amended)]
     if not complete:
-        miss.append("no authority is complete (%s)" % "; ".join("%s: open %s" % (n, ", ".join(i for i in g if not ok(i))) for n, g in FIRST_AUTHORITIES.items()))
+        miss.append("no authority is complete (%s)" % "; ".join("%s: open %s" % (n, ", ".join(i for i in g if not ok(i))) if any(not ok(i) for i in g) else "%s: amendment %s is not confirmed" % (n, AMENDED_AUTHORITIES.get(n)) for n, g in FIRST_AUTHORITIES.items()))
     used = FIRST_REQUIRES + [i for n in complete for i in FIRST_AUTHORITIES[n]]
-    return miss, [have[i] for i in used if i in have]
+    # the amendment an authority counts under is part of the prepared state: it travels with the conditions the digest binds
+    under = [dict(amended[AMENDED_AUTHORITIES[n]], id=AMENDED_AUTHORITIES[n], text=amended[AMENDED_AUTHORITIES[n]].get("changes"), evidence=amended[AMENDED_AUTHORITIES[n]].get("confirmation"))
+             for n in complete if n in AMENDED_AUTHORITIES]
+    return miss, [have[i] for i in used if i in have] + under
 
 
 def first_digest(rec, used, inv):
