@@ -237,7 +237,7 @@ def main():
                                     ("its own GO record: GO_RECORDED", dict(first=digi, first_go=True), "GO_RECORDED", 0),
                                     ("without the executor: NOT_PREPARED", dict(first=("C-FS-1", "C-Q2-3"), mut=lambda r: cond(r, "C-Q3-1").update(status="open", evidence=None)), "NOT_PREPARED", 1),
                                     ("without the local and offline copy: NOT_PREPARED", dict(first=("C-Q3-1", "C-Q2-3"), mut=lambda r: r["first_stamp"]["conditions"][0].update(status="open", evidence=None)), "NOT_PREPARED", 1),
-                                    ("without the permission to use any authority: NOT_PREPARED", dict(first=("C-FS-1", "C-Q2-4", "C-Q2-5"), mut=lambda r: r["amendments"][0].update(status="proposed", confirmation=None)), "NOT_PREPARED", 1)):
+                                    ("without the permission to use any authority: NOT_PREPARED", dict(first=("C-FS-1", "C-Q2-4", "C-Q2-5"), mut=lambda r: [x.update(status="proposed", confirmation=None) for x in r["amendments"]]), "NOT_PREPARED", 1)):
         d = tempfile.mkdtemp()
         try:
             rc, o = run(build(d, **dict(closed, **kw)) + ["--first-stamp"])
@@ -248,7 +248,8 @@ def main():
         r["amendments"][0].update(status="confirmed", confirmation={"stated_by": "owner", "date": "2026-12-11", "reference": "fixture"})
     both = ("C-Q3-1", "C-FS-1")
     def propose_a1(r):
-        r["amendments"][0].update(status="proposed", confirmation=None)
+        for x in r["amendments"]:
+            x.update(status="proposed", confirmation=None)
     for name, kw, want, rc_want in (("FreeTSA under a PROPOSED amendment does not count: NOT_PREPARED", dict(first=both, mut=propose_a1), "NOT_PREPARED", 1),
                                     ("FreeTSA under the CONFIRMED amendment, the executor and the copies: PREPARED_FOR_OWNER_GO", dict(first=both, mut=confirm_a1), "PREPARED_FOR_OWNER_GO", 0),
                                     ("its GO record binds it: GO_RECORDED", dict(first=both, mut=confirm_a1, first_go=True), "GO_RECORDED", 0),
