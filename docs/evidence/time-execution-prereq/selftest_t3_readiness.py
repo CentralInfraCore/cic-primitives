@@ -257,6 +257,19 @@ def main():
             rc, o = run(build(d, **dict(closed, **kw)) + ["--first-stamp"])
         report("E " + name, rc == rc_want and "T3 first time stamp: %s" % want in o, "exit=%d" % rc)
 
+    def stamper(status):
+        def mut(r):
+            propose_a1(r)
+            c = {x["id"]: x for x in r["first_stamp"]["conditions"]}
+            c["C-SP-5"].update(status="verified", verified_on="2026-12-11", evidence=c["C-FT-5"]["evidence"])
+            r["amendments"][1].update(status=status, confirmation={"stated_by": "owner", "date": "2026-12-11", "reference": "fixture"} if status == "confirmed" else None)
+        return mut
+    for name, status, want, rc_want in (("Stamper under a PROPOSED amendment does not count: NOT_PREPARED", "proposed", "NOT_PREPARED", 1),
+                                        ("Stamper under the CONFIRMED amendment with the accepted anchor: PREPARED_FOR_OWNER_GO", "confirmed", "PREPARED_FOR_OWNER_GO", 0)):
+        with tempfile.TemporaryDirectory() as d:
+            rc, o = run(build(d, **dict(closed, first=both, mut=stamper(status))) + ["--first-stamp"])
+        report("E " + name, rc == rc_want and "T3 first time stamp: %s" % want in o, "exit=%d" % rc)
+
     own = lambda r: r["first_stamp"]["conditions"][0]
     for name, kw, needle in (("the first-stamp block removed", dict(), "first.missing"),
                              ("no recorded statement behind the first stamp", dict(mut=lambda r: r["first_stamp"]["statement"].__setitem__("verbatim", "")), "first.statement"),

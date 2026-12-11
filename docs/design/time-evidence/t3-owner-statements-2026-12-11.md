@@ -86,3 +86,15 @@ Sent into the working session by the owner on 2026-12-11, as pasted text.
 > Az M1 és M2 fejlesztési szálakat a TSA rendelkezésre állása ne blokkolja.
 
 Sent into the working session by the owner on 2026-12-11, as pasted text.
+
+## S9: the diagnostic probe, and Stamper as the reserve provider
+
+> GO a diagnosztikai próbára, kizárólag véletlen tesztadatokkal.
+> A: SHA-256, nonce. B: SHA-256, nonce nélkül. C: SHA-512, nonce nélkül.
+> A kérések között legalább 15 másodperc legyen. Minden válasz teljes mentése szükséges.
+> A valódi CIC manifest digestjét ne küldd újra.
+> GO a Stamper tartalék szolgáltatóként történő előkészítésére is, hogy ne egyetlen ingyenes szolgáltató rendelkezésre állásától függjünk.
+> Új általános kutatási vagy auditciklust nem kérek.
+
+Sent into the working session by the owner on 2026-12-11, as pasted text.
+

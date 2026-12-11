@@ -116,3 +116,4 @@ Limits: the capture of a single token is not modelled (the capture conditions of
 
 **Clarified by the owner (S3, 2026-12-04):** the end state remains **three** copies in at least two independent failure domains, as decision Q6 of 2026-11-23 requires; the mention of two storage places in S1 did not lower that to two copies.
 
+**Amendment Q2-A2 (2026-12-11, `proposed`).** Stamper as the reserve authority of the first stamp (conditions C-SP-1, C-SP-2, C-SP-4 from the research, C-SP-5 the owner's acceptance of the self-published anchor, the missing revocation channel and the public record of issued stamps, **open**). It counts only once confirmed; confirming it changes the prepared-state digest, so a GO for Stamper names the new one.

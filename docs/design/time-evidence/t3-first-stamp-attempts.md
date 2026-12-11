@@ -15,3 +15,13 @@ Attempts 2 to 4 were the three further ones permitted, at least 15 minutes apart
 
 The cause of the 500 is **not known**. One observation, not a diagnosis: the service's published example hashes with SHA-512 and without a nonce; the request here carries a SHA-256 imprint (the manifest contract) and a nonce. A change of the request needs a new owner decision.
 
+## The diagnostic probe (owner GO S9): random test data only
+
+| probe | hash, nonce | sent (UTC) | result |
+|---|---|---|---|
+| A | SHA-256, with nonce | 2026-12-11T15:12:49Z | HTTP 500 |
+| B | SHA-256, no nonce | 2026-12-11T15:13:06Z | HTTP 500 |
+| C | SHA-512, no nonce (the service's own example) | 2026-12-11T15:13:23Z | HTTP 500 |
+
+The CIC manifest digest was not sent. Neither the nonce nor the hash algorithm changes the outcome, so the earlier observation does not explain the failures. This **strengthens** the suspicion of a fault at the service; it does **not** show its cause (an address-based refusal would look the same; the published limit is 1 request per second and per address, and no daily quota is stated).
+
