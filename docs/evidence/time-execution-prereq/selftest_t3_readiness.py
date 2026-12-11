@@ -229,7 +229,7 @@ def main():
             shutil.rmtree(dd, ignore_errors=True)
         report("C planted (document): " + name, rc == 1 and verdict(o) == "INVALID" and any(l.startswith("FAIL-EXPECT") and needle in l for l in o.splitlines()), "exit=%d needle=%s" % (rc, needle))
     rc, o = run(["--first-stamp"])
-    report("E real record: the first time stamp is PREPARED_FOR_OWNER_GO and still not the GO, the full record is NOT_PREPARED", rc == 0 and "T3 first time stamp: PREPARED_FOR_OWNER_GO" in o and "FIRST-UNMET" not in o and "FAIL-EXPECT" not in o and verdict(o) == "NOT_PREPARED", "exit=%d" % rc)
+    report("E real record: the first time stamp is GO_RECORDED (the owner's GO of 2026-12-11), the full record is NOT_PREPARED", rc == 0 and "T3 first time stamp: GO_RECORDED" in o and "FIRST-UNMET" not in o and "FAIL-EXPECT" not in o and verdict(o) == "NOT_PREPARED", "exit=%d" % rc)
     digi = ("C-Q3-1", "C-FS-1", "C-Q2-3"); glob = ("C-Q3-1", "C-FS-1", "C-Q2-4", "C-Q2-5", "C-Q2-6")
     closed = dict(verify=())                                                   # nothing else of the full record is verified
     for name, kw, want, rc_want in (("with DigiCert complete, the executor and the copies: PREPARED_FOR_OWNER_GO although the full record is NOT_PREPARED", dict(first=digi), "PREPARED_FOR_OWNER_GO", 0),
