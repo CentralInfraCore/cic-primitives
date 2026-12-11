@@ -59,3 +59,17 @@ Added under the owner's GO of 2026-12-11. Read-only: no time stamp was requested
 Not known before a token exists: the TSA policy OID and the accuracy of the token (the certificate carries the certificate policy 1.3.5.8, which is not the token's policy). Not stated by the provider: key protection, time source, key compromise and termination handling, retention. The operator is a non-profit project without a legal entity. **Assessment:** usable as a second, supplementary stamp over the same digest; not as the only basis of trust. For offline verification keep with each token: `tsa.crt`, `cacert.pem`, the CRL of the capture day, the policy and practice statement bytes, and request the certificate in the query (`-cert`).
 
 The readiness check counts only DigiCert and GlobalSign (`FIRST_AUTHORITIES`); it does not change with this record.
+
+## 7. Stamper and the Stanford service (2026-12-11)
+
+Read-only; no digest was sent. Findings R-SP-01..04 and R-SU-01..04.
+
+| | Stamper (I. T. Consultancy Ltd, Jersey) | Stanford Trusted Timestamping |
+|---|---|---|
+| What it is | an RFC 3161 TSA of its own, PGP-chained since 1995 | not a TSA: one digest stamped by DigiCert, IdenTrust, GlobalSign, Sectigo, Microsoft, Apple |
+| Anchor | self-published, no CRL/OCSP, keys of 2025-12 (**open**) | four of the six verify to the operating-system store |
+| Terms | free, explicit, as is, withdrawable without notice | free; **the six authorities' permission is not stated** |
+| Publication | signatures public | **digest and stamps public**, IP logged 400 days |
+| Long term | daily and weekly signature chain | daily stamp over a SHA-1 git head, not an evidence record |
+
+**Assessment:** the Stanford replies give the strongest anchors at no cost, if publishing the manifest digest is acceptable; keep the downloaded replies, certificates and CRLs, never rely on the repository alone. FreeTSA stays a direct, independent stamp. Stamper is a reserve.

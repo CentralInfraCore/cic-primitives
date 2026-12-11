@@ -22,3 +22,17 @@ A tulajdonos 2026-12-11-i GO-ja alapján. Csak olvasás: időbélyeg-kérés nem
 Token nélkül nem ismert: a TSA policy OID és a token pontossági mezője (a tanúsítvány 1.3.5.8 tanúsítvány-policyt hordoz, ez nem a token policyja). A szolgáltató nem nyilatkozik a kulcsvédelemről, az időforrásról, a kulcskompromittálódás és a megszűnés kezeléséről, a megőrzésről. Az üzemeltető jogi személy nélküli nonprofit projekt. **Értékelés:** ugyanazon digest második, kiegészítő bélyegzőjének alkalmas; egyedüli bizalmi alapnak nem. Offline ellenőrzéshez minden token mellé: `tsa.crt`, `cacert.pem`, a rögzítés napi CRL, a feltételek és a CPS bájtjai; a kérésben a tanúsítványt is kérni kell (`-cert`).
 
 A készültségi ellenőrző csak a DigiCertet és a GlobalSignt számolja (`FIRST_AUTHORITIES`); ez a rekord azon nem változtat.
+
+## 7. Stamper és a Stanford szolgáltatás (2026-12-11)
+
+Csak olvasás; digest nem ment ki. Leletek: R-SP-01..04 és R-SU-01..04.
+
+| | Stamper (I. T. Consultancy Ltd, Jersey) | Stanford Trusted Timestamping |
+|---|---|---|
+| Mi ez | saját RFC 3161 TSA, 1995 óta PGP-lánccal | nem TSA: egy digestet a DigiCert, IdenTrust, GlobalSign, Sectigo, Microsoft, Apple bélyegzi |
+| Horgony | saját közzététel, nincs CRL/OCSP, 2025-12-es kulcsok (**nyitott**) | a hatból négy az operációs rendszer tárához ellenőrződik |
+| Feltételek | ingyenes, kimondott, „as is”, értesítés nélkül megvonható | ingyenes; **a hat szolgáltató engedélye nincs kimondva** |
+| Nyilvánosság | az aláírások nyilvánosak | **a digest és a bélyegek nyilvánosak**, IP-napló 400 napig |
+| Hosszú táv | napi és heti aláíráslánc | napi bélyeg SHA-1 git fejen, nem evidenciarekord |
+
+**Értékelés:** a Stanford válaszai adják költség nélkül a legerősebb horgonyokat, ha a manifest-digest nyilvánossága elfogadható; a letöltött válaszokat, tanúsítványokat és CRL-eket magunknál kell őrizni, a tárhelyükre nem szabad hagyatkozni. A FreeTSA marad a közvetlen, független bélyeg. A Stamper tartalék.
