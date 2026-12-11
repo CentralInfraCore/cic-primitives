@@ -1,3 +1,7 @@
+C-FT-1 supported
+C-FT-2 supported
+C-FT-3 open
+C-FT-4 supported
 C-Q2-1 supported
 C-Q2-2 supported
 C-Q2-3 open
