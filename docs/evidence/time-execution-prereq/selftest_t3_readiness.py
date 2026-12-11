@@ -219,7 +219,7 @@ def main():
         report("C planted: " + name, rc == 1 and bool(named) and verdict(o) == "INVALID", "exit=%d verdict=%s needle=%s" % (rc, verdict(o), needle))
     for name, newdoc, needle in (("the decisions table of the document edited by hand (Q2 marked proposed)", doc.replace("| Q2 | the time-stamp authorities | **confirmed** |", "| Q2 | the time-stamp authorities | **proposed** |", 1), "doc.table.decisions"),
                                  ("the conditions table of the document edited by hand (C-Q6-1 marked verified)", doc.replace("| C-Q6-1 | Q6 | pre | condition | **open** |", "| C-Q6-1 | Q6 | pre | condition | **verified** |", 1), "doc.table.conditions"),
-                                 ("the document states other counts of the conditions", doc.replace("**6 of the 15 pre-execution conditions are verified**", "**2 of the 15 pre-execution conditions are verified**", 1), "doc.counts"),
+                                 ("the document states other counts of the conditions", doc.replace("**7 of the 15 pre-execution conditions are verified**", "**2 of the 15 pre-execution conditions are verified**", 1), "doc.counts"),
                                  ("the document without the decisions table markers", doc.replace("<!-- BEGIN DECISIONS TABLE -->", "", 1), "doc.markers.decisions")):
         dd = tempfile.mkdtemp()
         try:
@@ -229,15 +229,15 @@ def main():
             shutil.rmtree(dd, ignore_errors=True)
         report("C planted (document): " + name, rc == 1 and verdict(o) == "INVALID" and any(l.startswith("FAIL-EXPECT") and needle in l for l in o.splitlines()), "exit=%d needle=%s" % (rc, needle))
     rc, o = run(["--first-stamp"])
-    report("E real record: the first time stamp is NOT_PREPARED (the executor, the copies and a complete authority are open), no invalidity", rc == 1 and "T3 first time stamp: NOT_PREPARED" in o and "FIRST-UNMET condition C-Q3-1 is open" in o and "FIRST-UNMET condition C-FS-1 is open" in o and "FIRST-UNMET no authority is complete" in o and "FIRST-UNMET condition C-Q1a-1" not in o and "FAIL-EXPECT" not in o, "exit=%d" % rc)
+    report("E real record: the first time stamp is PREPARED_FOR_OWNER_GO and still not the GO, the full record is NOT_PREPARED", rc == 0 and "T3 first time stamp: PREPARED_FOR_OWNER_GO" in o and "FIRST-UNMET" not in o and "FAIL-EXPECT" not in o and verdict(o) == "NOT_PREPARED", "exit=%d" % rc)
     digi = ("C-Q3-1", "C-FS-1", "C-Q2-3"); glob = ("C-Q3-1", "C-FS-1", "C-Q2-4", "C-Q2-5", "C-Q2-6")
     closed = dict(verify=())                                                   # nothing else of the full record is verified
     for name, kw, want, rc_want in (("with DigiCert complete, the executor and the copies: PREPARED_FOR_OWNER_GO although the full record is NOT_PREPARED", dict(first=digi), "PREPARED_FOR_OWNER_GO", 0),
                                     ("with GlobalSign complete instead: PREPARED_FOR_OWNER_GO", dict(first=glob), "PREPARED_FOR_OWNER_GO", 0),
                                     ("its own GO record: GO_RECORDED", dict(first=digi, first_go=True), "GO_RECORDED", 0),
-                                    ("without the executor: NOT_PREPARED", dict(first=("C-FS-1", "C-Q2-3")), "NOT_PREPARED", 1),
-                                    ("without the local and offline copy: NOT_PREPARED", dict(first=("C-Q3-1", "C-Q2-3")), "NOT_PREPARED", 1),
-                                    ("without the permission to use any authority: NOT_PREPARED", dict(first=("C-Q3-1", "C-FS-1", "C-Q2-4", "C-Q2-5")), "NOT_PREPARED", 1)):
+                                    ("without the executor: NOT_PREPARED", dict(first=("C-FS-1", "C-Q2-3"), mut=lambda r: cond(r, "C-Q3-1").update(status="open", evidence=None)), "NOT_PREPARED", 1),
+                                    ("without the local and offline copy: NOT_PREPARED", dict(first=("C-Q3-1", "C-Q2-3"), mut=lambda r: r["first_stamp"]["conditions"][0].update(status="open", evidence=None)), "NOT_PREPARED", 1),
+                                    ("without the permission to use any authority: NOT_PREPARED", dict(first=("C-FS-1", "C-Q2-4", "C-Q2-5"), mut=lambda r: r["amendments"][0].update(status="proposed", confirmation=None)), "NOT_PREPARED", 1)):
         d = tempfile.mkdtemp()
         try:
             rc, o = run(build(d, **dict(closed, **kw)) + ["--first-stamp"])
@@ -247,10 +247,12 @@ def main():
     def confirm_a1(r):
         r["amendments"][0].update(status="confirmed", confirmation={"stated_by": "owner", "date": "2026-12-11", "reference": "fixture"})
     both = ("C-Q3-1", "C-FS-1")
-    for name, kw, want, rc_want in (("FreeTSA under the PROPOSED amendment does not count: NOT_PREPARED", dict(first=both), "NOT_PREPARED", 1),
+    def propose_a1(r):
+        r["amendments"][0].update(status="proposed", confirmation=None)
+    for name, kw, want, rc_want in (("FreeTSA under a PROPOSED amendment does not count: NOT_PREPARED", dict(first=both, mut=propose_a1), "NOT_PREPARED", 1),
                                     ("FreeTSA under the CONFIRMED amendment, the executor and the copies: PREPARED_FOR_OWNER_GO", dict(first=both, mut=confirm_a1), "PREPARED_FOR_OWNER_GO", 0),
                                     ("its GO record binds it: GO_RECORDED", dict(first=both, mut=confirm_a1, first_go=True), "GO_RECORDED", 0),
-                                    ("a confirmed amendment without the owner's confirmation: INVALID", dict(first=both, mut=lambda r: r["amendments"][0].update(status="confirmed")), "INVALID", 1)):
+                                    ("a confirmed amendment without the owner's confirmation: INVALID", dict(first=both, mut=lambda r: r["amendments"][0].update(confirmation=None)), "INVALID", 1)):
         with tempfile.TemporaryDirectory() as d:
             rc, o = run(build(d, **dict(closed, **kw)) + ["--first-stamp"])
         report("E " + name, rc == rc_want and "T3 first time stamp: %s" % want in o, "exit=%d" % rc)
@@ -264,7 +266,7 @@ def main():
                              ("the copy condition verified without evidence", dict(mut=lambda r: own(r).update(status="verified", verified_on="2026-12-05", evidence=None)), "condition.evidence.C-FS-1"),
                              ("a first-stamp GO bound to another state", dict(first=digi, first_go=True, first_go_mut=lambda g: g.__setitem__("prepared_digest", "0" * 64)), "firstgo.digest"),
                              ("a first-stamp GO that is the full gate's", dict(first=digi, first_go=True, first_go_mut=lambda g: g.__setitem__("gate", "t3-execution")), "firstgo.format"),
-                             ("a first-stamp GO while it is not prepared", dict(first=("C-Q3-1",), first_go=True), "firstgo.not-prepared")):
+                             ("a first-stamp GO while it is not prepared", dict(first=("C-Q3-1",), first_go=True, mut=lambda r: r["first_stamp"]["conditions"][0].update(status="open", evidence=None)), "firstgo.not-prepared")):
         d = tempfile.mkdtemp()
         try:
             if needle == "first.missing":

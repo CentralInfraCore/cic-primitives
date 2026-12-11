@@ -60,14 +60,14 @@ C planted (document): the decisions table of the document edited by hand (Q2 mar
 C planted (document): the conditions table of the document edited by hand (C-Q6-1 marked verified)                     OK exit=1 needle=doc.table.conditions
 C planted (document): the document states other counts of the conditions                                               OK exit=1 needle=doc.counts
 C planted (document): the document without the decisions table markers                                                 OK exit=1 needle=doc.markers.decisions
-E real record: the first time stamp is NOT_PREPARED (the executor, the copies and a complete authority are open), no invalidity OK exit=1
+E real record: the first time stamp is PREPARED_FOR_OWNER_GO and still not the GO, the full record is NOT_PREPARED     OK exit=0
 E with DigiCert complete, the executor and the copies: PREPARED_FOR_OWNER_GO although the full record is NOT_PREPARED  OK exit=0
 E with GlobalSign complete instead: PREPARED_FOR_OWNER_GO                                                              OK exit=0
 E its own GO record: GO_RECORDED                                                                                       OK exit=0
 E without the executor: NOT_PREPARED                                                                                   OK exit=1
 E without the local and offline copy: NOT_PREPARED                                                                     OK exit=1
 E without the permission to use any authority: NOT_PREPARED                                                            OK exit=1
-E FreeTSA under the PROPOSED amendment does not count: NOT_PREPARED                                                    OK exit=1
+E FreeTSA under a PROPOSED amendment does not count: NOT_PREPARED                                                      OK exit=1
 E FreeTSA under the CONFIRMED amendment, the executor and the copies: PREPARED_FOR_OWNER_GO                            OK exit=0
 E its GO record binds it: GO_RECORDED                                                                                  OK exit=0
 E a confirmed amendment without the owner's confirmation: INVALID                                                      OK exit=1

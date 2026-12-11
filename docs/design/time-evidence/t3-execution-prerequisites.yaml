@@ -92,13 +92,13 @@ decisions:
 amendments:
 - id: Q2-A1
   decision: Q2
-  status: proposed        # the owner gave GO to PREPARE it (S4); confirming it is the owner's act
+  status: confirmed       # prepared under S4, confirmed by the owner in S5
   statement:
     kind: owner_statement
     date: "2026-12-11"
     reference: "docs/design/time-evidence/t3-owner-statements-2026-12-11.md (S4)"
     authenticity: "a transcribed statement: NOT signed and not verifiable by this repository; the check verifies its FORM only"
-  confirmation: null
+  confirmation: {stated_by: owner, date: "2026-12-11", reference: "docs/design/time-evidence/t3-owner-statements-2026-12-11.md (S5)"}
   changes:
   - "FreeTSA may be used for the T3 research time stamping, as a trust anchor of documented limitation (self-published; docs/en/T3-TSA-PROVIDER-RESEARCH.md section 6)."
   - "The Stanford Trusted Timestamping service is the candidate for the secondary, publicly checkable time evidence; Stamper is the reserve."
@@ -123,7 +123,7 @@ conditions:
 - {id: C-Q2-5, decision: Q2, phase: pre, kind: condition, text: "GlobalSign: the TSA certificate chain and a trust anchor from an independent source are obtained and checked", status: open, evidence: null}
 - {id: C-Q2-6, decision: Q2, phase: pre, kind: condition, text: "GlobalSign: the terms of service, the eligibility and the access (an account, credentials) are verified", status: open, evidence: null}
 - {id: C-Q2-7, decision: Q2, phase: pre, kind: condition, text: "the two authorities are shown to be organisationally independent (different operators and different trust roots)", status: open, evidence: null}
-- {id: C-Q3-1, decision: Q3, phase: pre, kind: condition, text: "the executor of the time-stamping is named by the owner", status: open, evidence: null}
+- {id: C-Q3-1, decision: Q3, phase: pre, kind: condition, text: "the executor of the time-stamping is named by the owner", status: verified, verified_on: "2026-12-11", evidence: {path: docs/design/time-evidence/t3-owner-statements-2026-12-11.md, must_contain: "A végrehajtó a CIC tulajdonosa, Claude technikai közreműködésével."}}
 - {id: C-Q6-1, decision: Q6, phase: pre, kind: condition, text: "storage location A: immutable object storage with versioning and compliance retention of at least 10 years is provisioned, and a dry-run package (the manifest, the verification procedure) is read back with its digest verified (the storage decision S3 and the account S10 are still open; nothing exists)", status: open, evidence: null}
 - {id: C-Q6-2, decision: Q6, phase: pre, kind: condition, text: "storage location B: a second, independent provider is provisioned and the same dry-run package is read back with its digest verified", status: open, evidence: null}
 - {id: C-Q6-3, decision: Q6, phase: preserve, strict_phase: pre, kind: condition, text: "storage location C (an offline or isolated archive) is prepared and the DRY-RUN package is placed in it and read back with its digest verified (no real token is needed or used)", status: open, evidence: null}
@@ -149,7 +149,7 @@ first_stamp:
       Javasolt első bélyegzési célnap december 8., belső végső határidő december 15.
   dates: {target: "2026-12-08", internal_latest: "2026-12-15"}
   conditions:
-  - {id: C-FS-1, decision: Q6, phase: pre, kind: condition, text: "a local copy and an offline copy location for the first stamp are named and prepared, and a dry-run package (the manifest, the verification procedure; NO token) is read back from each with its digest verified", status: open, evidence: null}
+  - {id: C-FS-1, decision: Q6, phase: pre, kind: condition, text: "a local copy and an offline copy location for the first stamp are named and prepared, and a dry-run package (the manifest, the verification procedure; NO token) is read back from each with its digest verified", status: verified, verified_on: "2026-12-11", evidence: {path: docs/design/time-evidence/t3-first-stamp-copy-readback-2026-12-11.md, must_contain: "RESTORE OK (offline copy)"}}
   - {id: C-FT-1, decision: Q2, phase: pre, kind: condition, text: "FreeTSA: RFC 3161 compatibility (a documented endpoint; the request form not tested)", status: verified, verified_on: "2026-12-11", evidence: {path: docs/evidence/time-tsa-research/results/check_tsa_research.txt, must_contain: "C-FT-1 supported"}}
   - {id: C-FT-2, decision: Q2, phase: pre, kind: condition, text: "FreeTSA: the published chain and CRL verify, strictly but for the one recorded exception", status: verified, verified_on: "2026-12-11", evidence: {path: docs/evidence/time-tsa-research/results/check_tsa_research.txt, must_contain: "C-FT-2 supported"}}
   - {id: C-FT-4, decision: Q2, phase: pre, kind: condition, text: "FreeTSA: the terms of use and the permission to use it", status: verified, verified_on: "2026-12-11", evidence: {path: docs/evidence/time-tsa-research/results/check_tsa_research.txt, must_contain: "C-FT-4 supported"}}
