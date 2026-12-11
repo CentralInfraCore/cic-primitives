@@ -66,8 +66,8 @@ E with GlobalSign complete instead: PREPARED_FOR_OWNER_GO                       
 E its own GO record: GO_RECORDED                                                                                       OK exit=0
 E without the executor: NOT_PREPARED                                                                                   OK exit=1
 E without the local and offline copy: NOT_PREPARED                                                                     OK exit=1
-E without the permission to use any authority: NOT_PREPARED                                                            FAIL exit=0
-E FreeTSA under a PROPOSED amendment does not count: NOT_PREPARED                                                      FAIL exit=0
+E without the permission to use any authority: NOT_PREPARED                                                            OK exit=1
+E FreeTSA under a PROPOSED amendment does not count: NOT_PREPARED                                                      OK exit=1
 E FreeTSA under the CONFIRMED amendment, the executor and the copies: PREPARED_FOR_OWNER_GO                            OK exit=0
 E its GO record binds it: GO_RECORDED                                                                                  OK exit=0
 E a confirmed amendment without the owner's confirmation: INVALID                                                      OK exit=1
@@ -83,4 +83,4 @@ E planted: a first-stamp GO bound to another state                              
 E planted: a first-stamp GO that is the full gate's                                                                    OK exit=1 needle=firstgo.format
 E planted: a first-stamp GO while it is not prepared                                                                   OK exit=1 needle=firstgo.not-prepared
 D infra: the record is unreadable (exit 2, not a detection)                                                            OK exit=2
-self-test: 2 problem(s)
+self-test: all as expected
