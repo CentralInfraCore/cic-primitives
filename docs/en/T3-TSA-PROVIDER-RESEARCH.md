@@ -44,3 +44,32 @@
 
 * **T3-F7 (HIGH, fixed):** `C-Q2-2` was a pre-execution condition that asked for the chain of the NEW tokens, which cannot exist before the GO, so the record could never be prepared. It now requires only what exists beforehand (the published chain, the independent anchor, the named and tested procedure); the chain of the tokens themselves is `C-CAP-1` (`needs_tokens`, capture). **Measured:** the previous checker accepted the old text; the new rule `condition.tokens-text` rejects it (a planted test restores the old text and expects exactly that label).
 * **Archiving (LOW, open, a documentation task for the closing evidence package):** the retrieved pages are recorded by a 16-hex prefix of their SHA-256 and are not stored. The closing package should hold the provider terms, agreements and certificates as full files with the full digest, source identifier and retrieval date. This is not a contact with a provider and not a permission to stamp.
+
+## 6. FreeTSA, a proposed second authority (2026-12-11)
+
+Added under the owner's GO of 2026-12-11. Read-only: no time stamp was requested. The confirmed decision Q2 names DigiCert and GlobalSign; **adding FreeTSA amends it and is the owner's decision**. Findings R-FT-01..07, conditions C-FT-1..4.
+
+| Condition | Result |
+|---|---|
+| C-FT-1 RFC 3161 compatibility | supported (documentation; the request form not tested) |
+| C-FT-2 published chain and CRL | supported; **fails under `-x509_strict`** (root basicConstraints not critical) |
+| C-FT-3 trust anchor from an independent source | **open**: the root is self-published and in no operating-system store; archive snapshots show it unchanged since 2016 |
+| C-FT-4 terms and permission | supported: public, 1 request per second per IP, commercial use allowed, no SLA |
+
+Not known before a token exists: the TSA policy OID and the accuracy of the token (the certificate carries the certificate policy 1.3.5.8, which is not the token's policy). Not stated by the provider: key protection, time source, key compromise and termination handling, retention. The operator is a non-profit project without a legal entity. **Assessment:** usable as a second, supplementary stamp over the same digest; not as the only basis of trust. For offline verification keep with each token: `tsa.crt`, `cacert.pem`, the CRL of the capture day, the policy and practice statement bytes, and request the certificate in the query (`-cert`).
+
+The readiness check counts only DigiCert and GlobalSign (`FIRST_AUTHORITIES`); it does not change with this record.
+
+## 7. Stamper and the Stanford service (2026-12-11)
+
+Read-only; no digest was sent. Findings R-SP-01..04 and R-SU-01..04.
+
+| | Stamper (I. T. Consultancy Ltd, Jersey) | Stanford Trusted Timestamping |
+|---|---|---|
+| What it is | an RFC 3161 TSA of its own, PGP-chained since 1995 | not a TSA: one digest stamped by DigiCert, IdenTrust, GlobalSign, Sectigo, Microsoft, Apple |
+| Anchor | self-published, no CRL/OCSP, keys of 2025-12 (**open**) | four of the six verify to the operating-system store |
+| Terms | free, explicit, as is, withdrawable without notice | free; **the six authorities' permission is not stated** |
+| Publication | signatures public | **digest and stamps public**, IP logged 400 days |
+| Long term | daily and weekly signature chain | daily stamp over a SHA-1 git head, not an evidence record |
+
+**Assessment:** the Stanford replies give the strongest anchors at no cost, if publishing the manifest digest is acceptable; keep the downloaded replies, certificates and CRLs, never rely on the repository alone. FreeTSA stays a direct, independent stamp. Stamper is a reserve.

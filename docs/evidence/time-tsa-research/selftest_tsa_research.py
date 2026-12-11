@@ -17,7 +17,21 @@ def cond(r, i): return next(c for c in r["conditions"] if c["id"] == i)
 errs = C.check_record(copy.deepcopy(rec0), copy.deepcopy(ready0))
 report("A real record: valid, no detection", errs == [], str(errs)[:80])
 out = []; C.check_record(copy.deepcopy(rec0), None, chain=False, out=out)
-report("A derived: exactly C-Q2-1 and C-Q2-2 supported, the other five open (nothing is promoted by inference)", [o for o in out if o.endswith("supported")] == ["C-Q2-1 supported", "C-Q2-2 supported"] and len(out) == 7, str(out))
+q2 = [o for o in out if o.startswith("C-Q2-")]
+report("A derived: exactly C-Q2-1 and C-Q2-2 supported, the other five open (nothing is promoted by inference)", [o for o in q2 if o.endswith("supported")] == ["C-Q2-1 supported", "C-Q2-2 supported"] and len(q2) == 7, str(q2))
+report("A derived: FreeTSA anchor (C-FT-3) open, C-FT-1, C-FT-2 and C-FT-4 supported", [o for o in out if o.startswith("C-FT-")] == ["C-FT-1 supported", "C-FT-2 supported", "C-FT-3 open", "C-FT-4 supported"], str(out))
+
+# the strict check and its one exception
+fx = os.path.join(C.FREETSA, "cacert.pem"), os.path.join(C.FREETSA, "tsa.crt")
+report("B strict: the FreeTSA chain passes by the recorded exception", C.strict_chain(*fx) is None, str(C.strict_chain(*fx)))
+held = C.STRICT_EXCEPTIONS; C.STRICT_EXCEPTIONS = {}
+why = C.strict_chain(*fx)
+report("B strict: without the exception the same chain is a detection", why is not None and "error 89" in why, str(why))
+C.STRICT_EXCEPTIONS = {(k[0], "sha256 Fingerprint=00"): v for k, v in held.items()}
+report("B strict: the exception is bound to the certificate: another responder is not excused", C.strict_chain(*fx) is not None)
+C.STRICT_EXCEPTIONS = {k: (v[0], "error 24 at 1 depth lookup") for k, v in held.items()}
+report("B strict: the exception is bound to the error: another error is not excused", C.strict_chain(*fx) is not None)
+C.STRICT_EXCEPTIONS = held
 
 def planted(name, mut, needle, ready=None, chain=False):
     r = copy.deepcopy(rec0); mut(r)

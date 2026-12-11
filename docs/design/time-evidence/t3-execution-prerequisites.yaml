@@ -88,6 +88,26 @@ decisions:
   - "STAGED (recommended by the review, with STRICT preconditions): at least TWO separate, verified storage locations are prepared BEFORE the GO (provisioned, a dry-run package read back with its digest verified); the two raw tokens and the certificate chains are placed in both locations IMMEDIATELY after the capture and read back; the three-copy preservation with the restore drills is complete by the internal latest date (2026-12-15)."
   - "STRICT: all THREE storage locations are prepared and verified BEFORE the GO, with a DRY-RUN package (no real tokens) read back from each and restore drills with that package passed (the conditions marked strict_phase move into the pre-execution set); this puts the target date at risk. In BOTH orders the FINAL package with the raw tokens exists only after the capture and is verified there: a strict order never demands evidence that cannot exist before the GO."
   - "CHOSEN by the owner on 2026-11-23: STAGED. (Had the owner chosen strict, the conditions marked strict_phase would have moved into the pre-execution set.)"
+# AMENDMENTS of confirmed decisions. The decision entry itself stays as it was confirmed. An amendment counts only when its status is `confirmed`; `proposed` unlocks nothing.
+amendments:
+- id: Q2-A1
+  decision: Q2
+  status: proposed        # the owner gave GO to PREPARE it (S4); confirming it is the owner's act
+  statement:
+    kind: owner_statement
+    date: "2026-12-11"
+    reference: "docs/design/time-evidence/t3-owner-statements-2026-12-11.md (S4)"
+    authenticity: "a transcribed statement: NOT signed and not verifiable by this repository; the check verifies its FORM only"
+  confirmation: null
+  changes:
+  - "FreeTSA may be used for the T3 research time stamping, as a trust anchor of documented limitation (self-published; docs/en/T3-TSA-PROVIDER-RESEARCH.md section 6)."
+  - "The Stanford Trusted Timestamping service is the candidate for the secondary, publicly checkable time evidence; Stamper is the reserve."
+  - "An authority reached through the Stanford service is NOT an accepted source of trust until it is evaluated by name."
+  - "The correspondence with DigiCert is not a prerequisite."
+  - "The raw RFC 3161 replies, the certificate chains, the CRLs and the version of the policy applied are kept in the project's own offline package."
+  - "The strict X.509 check is not relaxed; the one exception below is bound to one provider and to two certificates."
+  relayed_authorities: {DigiCert: not_evaluated, IdenTrust: not_evaluated, GlobalSign: not_evaluated, Sectigo: not_evaluated, Microsoft: not_evaluated, Apple: not_evaluated}
+  x509_strict_exception: {provider: FreeTSA, root_sha256: "A6:37:9E:7C:EC:C0:5F:AA:3C:BF:07:60:13:D7:45:E3:27:BB:BA:A3:8C:0B:9A:F2:24:69:D4:70:1D:18:AA:BC", tsa_sha256: "32:E8:41:A9:5C:C1:16:41:01:FF:DE:41:29:8E:F2:FC:75:C1:C4:37:2E:F0:95:E8:8A:6B:BD:47:DF:B1:91:FC", openssl_error: 89, depth: 1, reason: "the root's basicConstraints are not marked critical (RFC 5280 4.2.1.9)"}
 conditions:
 - {id: C-Q1a-1, decision: Q1a, phase: pre, kind: condition, text: "the canonical manifest contract is reviewed and accepted", status: verified, verified_on: "2026-12-04", evidence: {path: docs/design/time-evidence/t3-owner-statements-2026-12-04.md, must_contain: "A CIC-T3-MANIFEST/1 szerződés és a meghatározott 92 rekordos hatókör elfogadva."}}
 - {id: C-Q1a-2, decision: Q1a, phase: pre, kind: condition, text: "the manifest builder and verifier are tested and shown to fail for the right reasons (22 checks, the mutations are caught)", status: verified, verified_on: "2026-11-23", evidence: {path: docs/evidence/time-manifest/results/selftest-manifest-output.txt, must_contain: "self-test: all as expected"}}
@@ -130,4 +150,7 @@ first_stamp:
   dates: {target: "2026-12-08", internal_latest: "2026-12-15"}
   conditions:
   - {id: C-FS-1, decision: Q6, phase: pre, kind: condition, text: "a local copy and an offline copy location for the first stamp are named and prepared, and a dry-run package (the manifest, the verification procedure; NO token) is read back from each with its digest verified", status: open, evidence: null}
-
+  - {id: C-FT-1, decision: Q2, phase: pre, kind: condition, text: "FreeTSA: RFC 3161 compatibility (a documented endpoint; the request form not tested)", status: verified, verified_on: "2026-12-11", evidence: {path: docs/evidence/time-tsa-research/results/check_tsa_research.txt, must_contain: "C-FT-1 supported"}}
+  - {id: C-FT-2, decision: Q2, phase: pre, kind: condition, text: "FreeTSA: the published chain and CRL verify, strictly but for the one recorded exception", status: verified, verified_on: "2026-12-11", evidence: {path: docs/evidence/time-tsa-research/results/check_tsa_research.txt, must_contain: "C-FT-2 supported"}}
+  - {id: C-FT-4, decision: Q2, phase: pre, kind: condition, text: "FreeTSA: the terms of use and the permission to use it", status: verified, verified_on: "2026-12-11", evidence: {path: docs/evidence/time-tsa-research/results/check_tsa_research.txt, must_contain: "C-FT-4 supported"}}
+  - {id: C-FT-5, decision: Q2, phase: pre, kind: condition, text: "FreeTSA: the self-published anchor is accepted for the research purpose by the owner, with its documented limitation (NOT shown from an independent source: research C-FT-3 stays open)", status: verified, verified_on: "2026-12-11", evidence: {path: docs/design/time-evidence/t3-owner-statements-2026-12-11.md, must_contain: "A FreeTSA kutatási célú, dokumentált korlátozású bizalmi horgonyként elfogadható."}}

@@ -19,6 +19,6 @@ owner confirmations: recorded statements, NOT authenticated by this check (the f
 execution GO: none recorded (and it cannot be recorded in the prerequisites file)
 FIRST-UNMET condition C-Q3-1 is open
 FIRST-UNMET condition C-FS-1 is open
-FIRST-UNMET no authority is complete (DigiCert: open C-Q2-3; GlobalSign: open C-Q2-4, C-Q2-5, C-Q2-6)
+FIRST-UNMET no authority is complete (DigiCert: open C-Q2-3; GlobalSign: open C-Q2-4, C-Q2-5, C-Q2-6; FreeTSA: amendment Q2-A1 is not confirmed)
 T3 first time stamp: NOT_PREPARED
 T3 time-stamping: NOT_PREPARED

@@ -13,6 +13,9 @@ READY = os.path.join(ROOT, "docs/design/time-evidence/t3-execution-prerequisites
 CHAIN = os.path.join(HERE, "digicert")
 ANCHOR_FPR = "sha256 Fingerprint=55:2F:7B:DC:F1:A7:AF:9E:6C:E6:72:01:7F:4F:12:AB:F7:72:40:C7:8E:76:1A:C2:03:D1:D9:D2:0A:C8:99:88"   # DigiCert Trusted Root G4, the anchor kept on 2026-11-03
 ANCHOR = os.path.join(ROOT, "evidence/time/digicert-2026-11-03/trust-anchor/DigiCert_Trusted_Root_G4.pem")
+FREETSA = os.path.join(HERE, "freetsa")
+# The ONE exception from the strict X.509 check (owner, 2026-12-11): this provider, these two certificates, this error at this depth. Nothing else is relaxed.
+STRICT_EXCEPTIONS = {("sha256 Fingerprint=A6:37:9E:7C:EC:C0:5F:AA:3C:BF:07:60:13:D7:45:E3:27:BB:BA:A3:8C:0B:9A:F2:24:69:D4:70:1D:18:AA:BC", "sha256 Fingerprint=32:E8:41:A9:5C:C1:16:41:01:FF:DE:41:29:8E:F2:FC:75:C1:C4:37:2E:F0:95:E8:8A:6B:BD:47:DF:B1:91:FC"): ("FreeTSA", "error 89 at 1 depth lookup")}
 VERDICTS = {"supports", "contradicts", "silent", "unclear"}
 TYPES = {"primary", "secondary", "search_result"}
 
@@ -31,6 +34,22 @@ def openssl(*a):
 def fpr(path, inform="PEM"):
     r = openssl("x509", "-inform", inform, "-in", path, "-noout", "-fingerprint", "-sha256")
     return r.stdout.strip() if r.returncode == 0 else None
+
+
+def strict_chain(root, leaf, untrusted=None):
+    """None when the chain verifies for time-stamping under -x509_strict, or fails only by a recorded exception of exactly these certificates; else why not"""
+    args = ["verify", "-purpose", "timestampsign", "-CAfile", root] + (["-untrusted", untrusted] if untrusted else [])
+    plain = openssl(*(args + [leaf]))
+    if plain.returncode != 0 or ": OK" not in plain.stdout:
+        return (plain.stdout + plain.stderr).strip()[:100]
+    strict = openssl(*(args[:1] + ["-x509_strict"] + args[1:] + [leaf]))
+    if strict.returncode == 0:
+        return None
+    said = [l.strip() for l in (strict.stdout + strict.stderr).splitlines() if l.startswith("error ") and "depth lookup" in l]
+    exc = STRICT_EXCEPTIONS.get((fpr(root), fpr(leaf)))
+    if exc and len(said) == 1 and said[0].startswith(exc[1] + ":"):
+        return None
+    return "strict: " + "; ".join(said)[:100]
 
 
 def derive(cond, findings, sources):
@@ -82,16 +101,21 @@ def check_record(rec, ready=None, chain=True, out=None):
             tmp = resp + ".tmp.pem"
             open(tmp, "w").write(pem.stdout)
             try:
-                r = openssl("verify", "-purpose", "timestampsign", "-CAfile", ANCHOR, "-untrusted", ca, tmp)
+                why = strict_chain(ANCHOR, tmp, ca)
             finally:
                 os.remove(tmp)
-            if r.returncode != 0 or ": OK" not in r.stdout: bad("chain.verify.%s" % n, (r.stdout + r.stderr).strip()[:100])
+            if why: bad("chain.verify.%s" % n, why)
         cross = fpr(os.path.join(CHAIN, "DigiCertTrustedRootG4.cer"), "PEM")
         if not cross: bad("chain.cross-root", "the page's root file is unreadable (a skipped rule is a blind spot)")
         elif a and cross == a: bad("chain.cross-root", "the page's root file equals the anchor: expected the cross-signed root")
+    if chain:
+        why = strict_chain(os.path.join(FREETSA, "cacert.pem"), os.path.join(FREETSA, "tsa.crt"))
+        if why: bad("chain.freetsa", why)
+        r = openssl("crl", "-in", os.path.join(FREETSA, "root_ca.crl"), "-noout", "-CAfile", os.path.join(FREETSA, "cacert.pem"))
+        if r.returncode != 0 or "verify OK" not in r.stdout + r.stderr: bad("chain.freetsa-crl", (r.stdout + r.stderr).strip()[:100])
     if ready is not None:
-        for c in ready.get("conditions", []):
-            if c["id"].startswith("C-Q2-") and c.get("status") == "verified" and res.get(c["id"]) != "supported":
+        for c in list(ready.get("conditions", [])) + list((ready.get("first_stamp") or {}).get("conditions", [])):
+            if c["id"].startswith(("C-Q2-", "C-FT-1", "C-FT-2", "C-FT-4")) and c.get("status") == "verified" and res.get(c["id"]) != "supported":
                 bad("ready.unsupported.%s" % c["id"], "verified in the readiness record, but the research does not support it")
     if out is not None:
         for k in sorted(res): out.append("%s %s" % (k, res[k]))
