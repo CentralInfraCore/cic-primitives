@@ -38,7 +38,7 @@ jobs:
   gate:
     name: gate
     runs-on: ubuntu-latest
-    timeout-minutes: 15      # was 10: the node-name gate builds the Go and the Rust runners and re-runs them for every seeded fault
+    timeout-minutes: 20      # was 15: the sender self-test of the second time stamp; was 10: the node-name gate builds the Go and the Rust runners and re-runs them for every seeded fault
 
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +51,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      # t3.local runs the sender self-test only inside an operating-system sandbox (no network, read-only root); without bwrap it fails.
+      - name: Install bubblewrap
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --unshare-net --ro-bind / / true
 
       - name: Install pinned dependencies
         # requirements.txt is the lock file; using it as a constraints file
@@ -81,11 +89,99 @@ jobs:
           # are on the runner image; without them the check is a failure, never a skip.
           CIC_REQUIRE_NAME_RUNNERS: "1"
 
-  # The mutation evidence of the second-stamp record gate, reproduced on every run (docs/evidence/time-execution-prereq).
+  # Do the T3 files differ from the base? The mutation jobs run only then (the gate job always runs). Anything unclear counts as yes.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      t3: ${{ steps.t3.outputs.t3 }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: t3
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          t3=true
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && git cat-file -e "$BASE^{commit}" 2>/dev/null && files=$(git diff --name-only "$BASE...HEAD"); then
+            printf '%s\n' "$files" | grep -qE '^(docs/evidence/time-(execution-prereq|second-stamp|manifest|tsa-research)/|docs/design/time-evidence/|docs/(en|hu)/T3-|Makefile$|requirements\.txt$|\.github/workflows/gate\.yml$)' || t3=false
+          fi
+          echo "t3=$t3" | tee -a "$GITHUB_OUTPUT"
+
+  # The mutation evidence of the second time stamp, reproduced whenever those files change (docs/evidence/time-execution-prereq and time-second-stamp).
+  t3-mutation-shard:
+    name: t3-mutation-shard
+    needs: changes
+    if: needs.changes.outputs.t3 == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the pinned PyYAML
+        run: pip install "$(grep -E '^pyyaml==' requirements.txt)"
+
+      - name: Mutation check, part ${{ matrix.shard }} of 4
+        run: make t3.mutate.shard SHARD=${{ matrix.shard }}/4 OUT="$RUNNER_TEMP/shard-${{ matrix.shard }}.json"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t3-mutation-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shard-${{ matrix.shard }}.json
+          if-no-files-found: error
+
+  # Judges the parts. It must run (and fail) also when a part or the change detection failed: a skipped job would count as passed.
   t3-mutation:
     name: t3-mutation
+    needs: [changes, t3-mutation-shard]
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.t3 == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 10
+
+    steps:
+      - name: Every part must have succeeded
+        run: test "${{ needs.changes.result }}" = success && test "${{ needs.t3-mutation-shard.result }}" = success
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the pinned PyYAML
+        run: pip install "$(grep -E '^pyyaml==' requirements.txt)"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: t3-mutation-*
+          path: ${{ runner.temp }}/shards
+
+      - name: Merge the parts and compare with the recorded result
+        run: make t3.mutate MUTATE_ARGS="--merge $RUNNER_TEMP/shards"
+
+  t3-sender-mutation-shard:
+    name: t3-sender-mutation-shard
+    needs: changes
+    if: needs.changes.outputs.t3 == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
 
     steps:
       - uses: actions/checkout@v4
@@ -97,15 +193,34 @@ jobs:
       - name: Install the pinned PyYAML
         run: pip install "$(grep -E '^pyyaml==' requirements.txt)"
 
-      - name: Mutation check
-        run: make t3.mutate
+      - name: Install bubblewrap
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --unshare-net --ro-bind / / true
 
+      - name: Mutation check, part ${{ matrix.shard }} of 3
+        run: make t3.mutate.sender.shard SHARD=${{ matrix.shard }}/3 OUT="$RUNNER_TEMP/shard-${{ matrix.shard }}.json"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t3-sender-mutation-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shard-${{ matrix.shard }}.json
+          if-no-files-found: error
+
+  # Judges the parts. It must run (and fail) also when a part or the change detection failed: a skipped job would count as passed.
   t3-sender-mutation:
     name: t3-sender-mutation
+    needs: [changes, t3-sender-mutation-shard]
+    if: always() && (needs.changes.result != 'success' || needs.changes.outputs.t3 == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 10
 
     steps:
+      - name: Every part must have succeeded
+        run: test "${{ needs.changes.result }}" = success && test "${{ needs.t3-sender-mutation-shard.result }}" = success
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
@@ -115,5 +230,10 @@ jobs:
       - name: Install the pinned PyYAML
         run: pip install "$(grep -E '^pyyaml==' requirements.txt)"
 
-      - name: Mutation check
-        run: make t3.mutate.sender
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: t3-sender-mutation-*
+          path: ${{ runner.temp }}/shards
+
+      - name: Merge the parts and compare with the recorded result
+        run: make t3.mutate.sender MUTATE_ARGS="--merge $RUNNER_TEMP/shards"

@@ -1,4 +1,8 @@
-isolation: a process of a case cannot connect or resolve outside 127.0.0.1                                       OK 
+isolation: only the loopback interface exists, the real state directory is an empty tmpfs                        OK 
+isolation: a child cannot connect anywhere else                                                                  OK 
+isolation: a child started with -S cannot connect anywhere else                                                  OK 
+isolation: a child started with -I cannot connect anywhere else                                                  OK 
+isolation: the repository under test cannot be written                                                           OK 
 no GO: refused, no request, no claim                                                                             OK 
 a loopback that is not 127.0.0.1: refused                                                                        OK 
 an unknown argument: refused                                                                                     OK 
@@ -8,6 +12,7 @@ preflight: a changed policy page: refused, nothing consumed                     
 preflight: a CRL of another authority: refused, nothing consumed                                                 OK 
 the right survived the refused preflights: sent once, a token                                                    OK 
 the bytes received are exactly the recorded request                                                              OK 
+the claim says which request, GO, commit and mode took the right                                                 OK 
 the claim is in both places, the gate says RESPONSE_RECORDED                                                     OK 
 a second run: refused, no second request                                                                         OK 
 offline check without --record: passed, records nothing                                                          OK 
@@ -27,7 +32,35 @@ the prerequisites record edited during the preflight: refused, nothing consumed 
 certificates, CRL and policy documents are kept with their digests                                               OK 
 an archived document changed afterwards: the gate says INVALID                                                   OK 
 the claim cannot be written to the repository: nothing is sent, the right counts as used                         OK 
-without XDG_STATE_HOME the claim lies under the home directory, readable by its owner only                       OK 
+a test never sends a live request                                                                                OK 
+a test without XDG_STATE_HOME: refused                                                                           OK 
+a test with XDG_STATE_HOME naming the real state: refused                                                        OK 
+the superseded request's claim file is there: the further attempt is made and it is left as it was               OK 
+the superseded request's ref is there: the further attempt is made and it is left as it was                      OK 
+a claim of any other request is there: refused (one further attempt, not one per new request)                    OK 
+after one attempt, ANOTHER request with a new GO is refused                                                      OK 
+the superseded request as the request: refused                                                                   OK 
+a GO without the acknowledgement of what is unproven: refused                                                    OK 
+a GO for another environment: refused                                                                            OK 
+a GO without a full commit id: refused                                                                           OK 
+a GO superseding something else: refused                                                                         OK 
+leftovers of an earlier run and compiled caches do not stop a send                                               OK 
+code edited during the preflight: refused, nothing consumed                                                      OK 
+a file put beside the code during the preflight: refused, nothing consumed                                       OK 
+the live requests are refused in a test and only there (the guard alone, nothing sent)                           OK 
+real run, clean: passes the local checks, stops at the first download, nothing consumed                          OK 
+real run without -I: refused                                                                                     OK 
+real run with PYTHONPATH set: refused                                                                            OK 
+real run with SSL_CERT_FILE set: refused                                                                         OK 
+real run with OPENSSL_CONF set: refused                                                                          OK 
+real run with GIT_DIR set: refused                                                                               OK 
+real run with https_proxy set: refused                                                                           OK 
+real run, code edited after the commit of the GO: refused                                                        OK 
+real run, the edit committed, the GO naming the earlier commit: refused                                          OK 
+real run, the reviewed code again (record commits on top are fine): local checks pass                            OK 
+real run, an untracked file beside the code: refused                                                             OK 
+real run, a GO naming a commit that is not there: refused                                                        OK 
+real run: the claims are looked for in the real state directory, whatever XDG_STATE_HOME says                    OK 
 offline check: the same ca certificate in other bytes: failed                                                    OK 
 offline check: another ca fingerprint in the profile: failed                                                     OK 
 offline check: the same tsa certificate in other bytes: failed                                                   OK 
@@ -60,11 +93,10 @@ a dropped connection: one request, recorded, never repeated                     
 a timeout: one request, recorded, never repeated                                                                 OK 
 the sender killed while the request is out: ATTEMPTED, no second request                                         OK 
 eight senders at once: exactly one request, seven refusals                                                       OK 
-the execution record deleted, the saved reply there: refused                                                     OK 
 the execution record deleted: the gate allows, the claim refuses                                                 OK 
 the GO edited as well: still refused                                                                             OK 
 the claim file deleted too: the Git ref refuses                                                                  OK 
 the ref deleted, the claim file there: the file refuses                                                          OK 
+the record and both claims removed, the saved reply there: still refused                                         OK 
 OUTSIDE the trust boundary, both places, the record and the reply removed: it sends again (documented)           OK 
-no case tried to leave the machine                                                                               OK 
 self-test: all as expected

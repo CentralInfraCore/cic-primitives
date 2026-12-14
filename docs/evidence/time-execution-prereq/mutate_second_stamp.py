@@ -1,7 +1,7 @@
 """Mutation check of the second-stamp decision logic: every mutant of second_stamp.py, and of the block of check_t3_readiness.py that wires it in, runs selftest_second_stamp.py on a copy of docs/. A mutant is KILLED when the
 self-test does not report 'all as expected'. Operators: a need() guard made true, and/or swapped, an operand dropped, a comparison inverted, a `not` removed, a returned state changed, a True/False/int constant changed.
-Usage: mutate_second_stamp.py [--jobs N]. Exit: 0 every mutant killed, 1 survivors, 2 the unmutated control failed."""
-import ast, concurrent.futures, contextlib, copy, os, shutil, signal, subprocess, sys, tempfile
+Usage: mutate_second_stamp.py [--jobs N] [--shard I/N --out FILE | --merge DIR]. Exit: 0 every mutant killed, 1 survivors, 2 the unmutated control failed."""
+import ast, concurrent.futures, contextlib, copy, glob, hashlib, json, os, shutil, signal, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
@@ -109,22 +109,74 @@ def run(files, root, rel=REL, selftest="selftest_second_stamp.py"):
         return passed and not failed_early and p.returncode == 0
 
 
+def unlisted_states(source):
+    """states the module returns that STATES does not know: no state-change mutant would be made for them"""
+    values = [n.value for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Return) and n.value is not None]
+    values = [v.elts[0] if isinstance(v, ast.Tuple) and v.elts else v for v in values]                              # state(...) returns (state, defect, digest)
+    returned = {v.value for v in values if isinstance(v, ast.Constant) and isinstance(v.value, str)}
+    return sorted(returned - set(STATES))
+
+
+def option(name):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
+
+
+def fingerprint(mutants):
+    return hashlib.sha256(json.dumps(mutants).encode("utf-8")).hexdigest()
+
+
+def merged(mutants, folder):
+    """the survivors of a run split into shards; None unless EVERY mutant of this very list ran exactly once"""
+    parts = []
+    for path in sorted(glob.glob(os.path.join(folder, "**", "shard-*.json"), recursive=True)):
+        with open(path, encoding="utf-8") as f:
+            parts.append(json.load(f))
+    of = parts[0]["of"] if parts else 0
+    ran = [i for p in parts for i in p["ran"]]
+    if not parts or sorted(p["shard"] for p in parts) != list(range(of)) or any(p["of"] != of or p["fingerprint"] != fingerprint(mutants) for p in parts) or sorted(ran) != list(range(len(mutants))):
+        print("CONTROL FAILED: the shards do not cover this list of mutants exactly once (%d parts)" % len(parts))
+        return None
+    return sorted(i for p in parts for i in p["survived"])
+
+
+def evaluate(mutants, control, one):
+    """(survivors as indices, exit code). --shard i/n --out FILE runs a part and writes it; --merge DIR judges the parts; neither: everything here"""
+    jobs = int(option("--jobs") or os.cpu_count() or 2)
+    if option("--merge"):
+        survivors = merged(mutants, option("--merge"))
+        return survivors, 2 if survivors is None else 0
+    shard, of = (int(v) for v in (option("--shard") or "0/1").split("/"))
+    ran = list(range(len(mutants)))[shard::of]
+    with workspace() as root:
+        if not one(control, root):
+            print("CONTROL FAILED: the unmutated, re-printed sources do not pass")
+            return None, 2
+        with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+            passed = list(pool.map(lambda i: one({mutants[i][0]: mutants[i][-1]}, root), ran))
+    survivors = [i for i, ok in zip(ran, passed) if ok]
+    if option("--shard"):
+        with open(option("--out"), "w", encoding="utf-8") as f:
+            json.dump({"shard": shard, "of": of, "fingerprint": fingerprint(mutants), "ran": ran, "survived": survivors}, f)
+        print("shard %d of %d: %d mutants run, %d survived (judged by the merge)" % (shard, of, len(ran), len(survivors)))
+        return None, 0
+    return survivors, 0
+
+
 def main():
-    jobs = int(sys.argv[sys.argv.index("--jobs") + 1]) if "--jobs" in sys.argv else (os.cpu_count() or 2)
     module = open(os.path.join(HERE, "second_stamp.py"), encoding="utf-8").read()
     check = open(os.path.join(HERE, "check_t3_readiness.py"), encoding="utf-8").read()
+    if unlisted_states(module):
+        print("CONTROL FAILED: states without a state-change mutant: %s" % ", ".join(unlisted_states(module))); return 2
     lines = check.splitlines()
     first = next(i for i, l in enumerate(lines, 1) if l.strip() == "import second_stamp")
     last = next(i for i, l in enumerate(lines, 1) if i > first and l.strip() == 'if "--first-stamp" in argv:') - 1
     control = {"second_stamp.py": ast.unparse(ast.parse(module)), "check_t3_readiness.py": ast.unparse(ast.parse(check))}
     mutants = [("second_stamp.py", d, t) for d, t in variants(module)]
     mutants += [("check_t3_readiness.py", d, t) for d, t in variants(check, lambda n: first <= getattr(n, "lineno", 0) <= last)]
-    with workspace() as root:
-        if not run(control, root):
-            print("CONTROL FAILED: the unmutated, re-printed sources do not pass"); return 2
-        with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-            passed = list(pool.map(lambda m: run({m[0]: m[2]}, root), mutants))
-    survivors = [(f, d) for (f, d, _), ok in zip(mutants, passed) if ok]
+    alive, rc = evaluate(mutants, control, run)
+    if alive is None:
+        return rc
+    survivors = [(mutants[i][0], mutants[i][1]) for i in alive]
     for f in ("second_stamp.py", "check_t3_readiness.py"):
         total = sum(1 for m in mutants if m[0] == f)
         print("%s: %d mutants, %d killed, %d survived" % (f, total, total - sum(1 for s in survivors if s[0] == f), sum(1 for s in survivors if s[0] == f)))

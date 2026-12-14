@@ -1,6 +1,6 @@
-"""Self-test of send_second_stamp.py and verify_second_stamp.py against a LOCAL, simulated authority on 127.0.0.1 with its own test CA. A copy of docs/ in a new Git repository; the anchors and pins of the copy are the test
+"""Self-test of send_second_stamp.py and verify_second_stamp.py against a LOCAL, simulated authority on 127.0.0.1 with its own test CA, inside an operating-system sandbox (bwrap: no network, read-only root). A copy of docs/ in a new Git repository; the anchors and pins of the copy are the test
 authority's; the recorded manifest and request are the real ones. Nothing leaves the machine. Exit: 0 all as expected, 1 otherwise, 2 the self-test could not run."""
-import datetime, hashlib, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time
+import datetime, hashlib, json, os, pwd, re, shutil, signal, subprocess, sys, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import yaml
@@ -10,24 +10,40 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 SENDER = os.path.join("docs", "evidence", "time-second-stamp")
 CHECK = os.path.join("docs", "evidence", "time-execution-prereq", "check_t3_readiness.py")
 D = os.path.join("docs", "design", "time-evidence")
+REQUEST = os.path.join(SENDER, "request-2.tsq")
+SUPERSEDED = "9a2a038890c4dad52c33a585a2407bd2a9081abf6be23ec14c10c4708d22c817"
 bad = 0
 
 
-GUARD = """import os, sys
-def _guard(event, args):
-    if event == "socket.getaddrinfo":
-        host = args[0]
-    elif event == "socket.connect":
-        host = args[1][0] if isinstance(args[1], tuple) else args[1]
-    else:
+STATE_PARENT = os.path.join(pwd.getpwuid(os.getuid()).pw_dir, ".local", "state")   # where the REAL claims live
+REDIRECTING = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "LD_PRELOAD", "LD_LIBRARY_PATH", "SSL_CERT_FILE", "SSL_CERT_DIR", "OPENSSL_CONF", "OPENSSL_MODULES",
+               "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "http_proxy", "https_proxy", "all_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY")
+
+
+def interfaces():
+    with open("/proc/net/dev") as f:
+        return [line.split(":")[0].strip() for line in f.read().splitlines()[2:]]
+
+
+def mounts():
+    with open("/proc/mounts") as f:
+        return {line.split()[1]: line.split()[2] for line in f}
+
+
+def enter_sandbox():
+    """the whole self-test (with everything it starts, mutated or not) runs without a network, with a read-only root, an empty /tmp and an empty directory in place of the real state. Without that it does not run."""
+    if os.environ.get("T3_SANDBOX") == "1" and interfaces() == ["lo"] and mounts().get(STATE_PARENT) == "tmpfs":
         return
-    if host not in ("127.0.0.1", b"127.0.0.1"):
-        with open(os.environ["GUARD_LOG"], "a") as f:
-            f.write("%s %r\\n" % (event, host))
-        raise OSError("blocked by the self-test: %r is not this machine" % (host,))
-sys.addaudithook(_guard)
-"""
-left_the_machine = []
+    os.makedirs(STATE_PARENT, exist_ok=True)
+    env = {k: v for k, v in os.environ.items() if k not in ("TMPDIR", "XDG_STATE_HOME")}
+    env.update(T3_SANDBOX="1", HOME="/tmp", PYTHONDONTWRITEBYTECODE="1")
+    args = ["bwrap", "--die-with-parent", "--unshare-net", "--unshare-pid", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--tmpfs", STATE_PARENT, "--ro-bind", ROOT, ROOT,
+            sys.executable, "-u", os.path.abspath(__file__)]
+    try:
+        os.execvpe("bwrap", args, env)
+    except OSError as e:
+        print("INCOMPLETE: no operating-system isolation (bwrap): %s" % e)
+        sys.exit(2)
 
 
 def report(label, ok, extra=""):
@@ -176,7 +192,7 @@ class Server:
 class Case:
     """a repository of its own, a state directory of its own, a simulated authority of its own"""
 
-    def __init__(self, authority, go=True):
+    def __init__(self, authority, go=True, synthetic=True):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = os.path.join(self.tmp.name, "repo")
         shutil.copytree(os.path.join(ROOT, "docs"), os.path.join(self.root, "docs"), ignore=shutil.ignore_patterns("__pycache__", "*.bundle", "results.new", "preflight"))
@@ -187,13 +203,9 @@ class Case:
             if os.path.exists(self.path(os.path.join(D, name))):
                 os.remove(self.path(os.path.join(D, name)))
         subprocess.run(["git", "init", "-q", self.root], check=True, capture_output=True)
-        guard, home = os.path.join(self.tmp.name, "guard"), os.path.join(self.tmp.name, "home")
-        os.makedirs(guard)
+        home = os.path.join(self.tmp.name, "home")
         os.makedirs(home)
-        with open(os.path.join(guard, "sitecustomize.py"), "w") as f:
-            f.write(GUARD)
-        self.guard_log = os.path.join(self.tmp.name, "guard.log")
-        self.env = dict(os.environ, HOME=home, XDG_STATE_HOME=os.path.join(self.tmp.name, "state"), PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=guard, GUARD_LOG=self.guard_log)
+        self.env = dict({k: v for k, v in os.environ.items() if k not in REDIRECTING}, HOME=home, XDG_STATE_HOME=os.path.join(self.tmp.name, "state"), PYTHONDONTWRITEBYTECODE="1")
         self.server = Server(authority)
         for name in ("ca.pem", "tsa.crt"):
             shutil.copy(os.path.join(authority.folder, name), self.path(os.path.join(SENDER, "anchors", name)))
@@ -203,8 +215,39 @@ class Case:
         for page in pins["policy"]:
             page["sha256"] = sha(authority.pages["/" + page["url"].rsplit("/", 1)[1]])
         self.set_pins(pins)
+        if synthetic:
+            self.synthetic_request()
+        with open(self.path(REQUEST), "rb") as f:
+            self.request = f.read()
+        self.request_sha = sha(self.request)
+        self.commit = self.commit_all()
         if go:
             self.give_go()
+
+    def synthetic_request(self):
+        """a request of this case's own (new nonce): no test ever sends, or claims, a live one"""
+        manifest = os.path.join("docs", "evidence", "time-manifest", "results", "DRYRUN-manifest.txt")
+        with open(self.path(manifest), "rb") as f:
+            digest = sha(f.read())
+        openssl(self.tmp.name, "ts", "-query", "-digest", digest, "-sha256", "-cert", "-out", self.path(REQUEST))
+        self.name_in_record("request-2\\.tsq", self.path(REQUEST))
+
+    def name_in_record(self, pattern, file):
+        record = self.path(os.path.join(D, "t3-execution-prerequisites.yaml"))
+        with open(file, "rb") as f:
+            digest = sha(f.read())
+        with open(record) as f:
+            text = f.read()
+        text, n = re.subn(r'(%s, sha256: ")[0-9a-f]{64}' % pattern, lambda m: m.group(1) + digest, text)
+        assert n == 1, pattern
+        with open(record, "w") as f:
+            f.write(text)
+
+    def commit_all(self):
+        who = ["-c", "user.name=self-test", "-c", "user.email=self-test@example.invalid", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false"]
+        subprocess.run(["git", "-C", self.root, "add", "-A", "--", ".", ":(exclude)docs/evidence/time-second-stamp/results/preflight"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", self.root] + who + ["commit", "-q", "--allow-empty", "-m", "case"], check=True, capture_output=True)
+        return subprocess.run(["git", "-C", self.root, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
 
     def path(self, rel):
         return os.path.join(self.root, rel)
@@ -222,16 +265,9 @@ class Case:
 
     def set_pins(self, pins):
         """write the profile and re-name it in the record (what a person preparing a new GO would do)"""
-        data = json.dumps(pins).encode()
-        with open(self.path(os.path.join(SENDER, "pins.json")), "wb") as f:
-            f.write(data)
-        record = self.path(os.path.join(D, "t3-execution-prerequisites.yaml"))
-        with open(record) as f:
-            text = f.read()
-        text, n = re.subn(r'(pins\.json, sha256: ")[0-9a-f]{64}', lambda m: m.group(1) + sha(data), text)
-        assert n == 1
-        with open(record, "w") as f:
-            f.write(text)
+        with open(self.path(os.path.join(SENDER, "pins.json")), "w") as f:
+            json.dump(pins, f)
+        self.name_in_record("pins\\.json", self.path(os.path.join(SENDER, "pins.json")))
 
     def rewrite(self, rel, change):
         with open(self.path(rel), "rb") as f:
@@ -239,18 +275,24 @@ class Case:
         with open(self.path(rel), "wb") as f:
             f.write(change(data))
 
-    def give_go(self):
+    def give_go(self, **changed):
         o = self.run(CHECK, "--second-digest").stdout
         digest = o.split("second prepared_digest: ")[1].split()[0]
         with open(self.path(os.path.join(D, "t3-execution-prerequisites.yaml"))) as f:
             b = yaml.safe_load(f)["second_stamp"]
         g = {"go_format": 1, "gate": "t3-second-stamp", "approved": True, "stated_by": "owner", "date": time.strftime("%Y-%m-%d", time.gmtime()), "reference": "self-test", "prepared_digest": digest, "executor": "self-test",
-             "authority": b["authority"], "endpoint": b["endpoint"], "manifest_sha256": b["manifest"]["sha256"], "request_sha256": b["request"]["sha256"], "max_requests": 1, "waived": b["waived"], "full_t3_status": "NOT_PREPARED"}
+             "authority": b["authority"], "endpoint": b["endpoint"], "manifest_sha256": b["manifest"]["sha256"], "request_sha256": b["request"]["sha256"], "max_requests": 1, "waived": b["waived"], "full_t3_status": "NOT_PREPARED", "implementation_commit": self.commit, "execution_environment": "clean-checkout",
+             "supersedes_request_sha256": b["recovery"]["supersedes_request_sha256"], "owner_acknowledges_unproven": True}
+        g.update(changed)
         with open(self.path(os.path.join(D, "t3-second-stamp-go.yaml")), "w") as f:
             yaml.safe_dump(g, f, sort_keys=False)
 
     def run(self, rel, *args):
         return subprocess.run([sys.executable, self.path(rel)] + list(args), capture_output=True, text=True, env=self.env, timeout=120)
+
+    def real(self, *flags, **env):
+        """the sender as it would run for real (no --loopback); inside the sandbox there is no network to reach anything with"""
+        return subprocess.run([sys.executable] + list(flags or ("-I",)) + [self.path(os.path.join(SENDER, "send_second_stamp.py"))], capture_output=True, text=True, env=dict(self.env, **env), timeout=120)
 
     def send(self, *args):
         return self.run(os.path.join(SENDER, "send_second_stamp.py"), "--loopback", self.server.url, *args)
@@ -279,10 +321,15 @@ class Case:
 
     def close(self):
         self.server.close()
-        if os.path.exists(self.guard_log):
-            with open(self.guard_log) as f:
-                left_the_machine.extend(f.read().splitlines())
         self.tmp.cleanup()
+
+
+def plant(c, digest):
+    directory = os.path.join(c.env["XDG_STATE_HOME"], "cic-t3")
+    os.makedirs(directory, exist_ok=True)
+    c.old = os.path.join(directory, digest + ".claim")
+    with open(c.old, "wb") as f:
+        f.write(b"old claim")
 
 
 def main():
@@ -290,15 +337,18 @@ def main():
     authority = Authority(os.path.join(work.name, "tsa"))
     other = Authority(os.path.join(work.name, "other"))
 
-    # ---- the isolation of this self-test itself
-    c = Case(authority, go=False)
-    probe = "import socket\ntry:\n    socket.create_connection(('192.0.2.1', 9), 1)\nexcept OSError as e:\n    print(e)\ntry:\n    socket.getaddrinfo('freetsa.org', 443)\nexcept OSError as e:\n    print(e)\n"
-    r = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, env=c.env, timeout=60)
-    with open(c.guard_log) as f:
-        seen = f.read()
-    report("isolation: a process of a case cannot connect or resolve outside 127.0.0.1", r.stdout.count("blocked by the self-test") == 2 and "freetsa.org" in seen, r.stdout + r.stderr)
-    os.remove(c.guard_log)
-    c.close()
+    # ---- the isolation of this self-test itself: not a setting the tested code could undo
+    report("isolation: only the loopback interface exists, the real state directory is an empty tmpfs", interfaces() == ["lo"] and mounts().get(STATE_PARENT) == "tmpfs" and not os.path.exists(os.path.join(STATE_PARENT, "cic-t3")), str(interfaces()))
+    probe = "import socket\ntry:\n    socket.create_connection(('192.0.2.1', 9), 1)\n    print('OUT')\nexcept OSError:\n    print('held')\n"
+    for flags in ((), ("-S",), ("-I",)):
+        r = subprocess.run([sys.executable] + list(flags) + ["-c", probe], capture_output=True, text=True, env={"HOME": "/nonexistent"}, timeout=60)
+        report("isolation: a child%s cannot connect anywhere else" % (" started with %s" % flags[0] if flags else ""), r.stdout.strip() == "held", r.stdout + r.stderr)
+    try:
+        open(os.path.join(ROOT, "probe"), "w").close()
+        writable = True
+    except OSError:
+        writable = False
+    report("isolation: the repository under test cannot be written", not writable)
 
     # ---- nothing is sent
     c = Case(authority, go=False)
@@ -317,8 +367,10 @@ def main():
     c.server.served = {}
     r = c.send()
     report("the right survived the refused preflights: sent once, a token", r.returncode == 0 and r.stdout.strip() == "sent once; HTTP status 200" and len(c.server.posts) == 1, r.stdout + r.stderr)
-    request = open(os.path.join(ROOT, SENDER, "request.tsq"), "rb").read()
-    report("the bytes received are exactly the recorded request", c.server.posts == [request])
+    report("the bytes received are exactly the recorded request", c.server.posts == [c.request])
+    with open(c.claim_file()[0]) as f:
+        note = json.load(f)
+    report("the claim says which request, GO, commit and mode took the right", note["request_sha256"] == c.request_sha and note["implementation_commit"] == c.commit and note["mode"] == "loopback" and note["go_sha256"] == c.execution()["go_sha256"], str(note))
     report("the claim is in both places, the gate says RESPONSE_RECORDED", len(c.claim_file()) == 1 and len(c.refs()) == 1 and c.state() == "RESPONSE_RECORDED", c.state())
     r = c.send()
     report("a second run: refused, no second request", r.returncode == 3 and len(c.server.posts) == 1, r.stdout)
@@ -364,6 +416,7 @@ def main():
     pins["ca"]["fingerprint"] = other.fingerprint("ca.pem")
     os.remove(c.path(os.path.join(D, "t3-second-stamp-go.yaml")))
     c.set_pins(pins)
+    c.commit = c.commit_all()
     c.give_go()
     c.server.served = {"/files/cacert.pem": other.read("ca.pem")}
     r = c.send()
@@ -402,20 +455,133 @@ def main():
     c.close()
 
     c = Case(authority)
-    request_sha = sha(open(os.path.join(ROOT, SENDER, "request.tsq"), "rb").read())
-    lock = c.path(os.path.join(".git", "refs", "t3-second-stamp", request_sha + ".lock"))
+    lock = c.path(os.path.join(".git", "refs", "t3-second-stamp", c.request_sha + ".lock"))
     os.makedirs(os.path.dirname(lock))
     open(lock, "w").close()
     r = c.send()
     report("the claim cannot be written to the repository: nothing is sent, the right counts as used", r.returncode == 3 and "could not be recorded" in r.stdout and not c.server.posts and len(c.claim_file()) == 1, r.stdout)
     c.close()
-    c = Case(authority)
-    del c.env["XDG_STATE_HOME"]
-    c.env["HOME"] = os.path.join(c.tmp.name, "home")
+    # ---- the live requests, the state directory of a test, and the one further attempt
+    c = Case(authority, synthetic=False)
     r = c.send()
-    claims = os.path.join(c.env["HOME"], ".local", "state", "cic-t3")
-    ok = r.returncode == 0 and os.path.isdir(claims) and len(os.listdir(claims)) == 1
-    report("without XDG_STATE_HOME the claim lies under the home directory, readable by its owner only", ok and oct(os.stat(os.path.join(claims, os.listdir(claims)[0])).st_mode & 0o777) == "0o600", r.stdout + r.stderr)
+    report("a test never sends a live request", r.returncode == 3 and "never sends a live request" in r.stdout and not c.server.posts and not c.claim_file(), r.stdout)
+    c.close()
+    c = Case(authority)
+    for label, value in (("without XDG_STATE_HOME", None), ("with XDG_STATE_HOME naming the real state", STATE_PARENT)):
+        env = dict(c.env, XDG_STATE_HOME=value) if value else {k: v for k, v in c.env.items() if k != "XDG_STATE_HOME"}
+        r = subprocess.run([sys.executable, c.path(os.path.join(SENDER, "send_second_stamp.py")), "--loopback", c.server.url], capture_output=True, text=True, env=env, timeout=120)
+        report("a test %s: refused" % label, r.returncode == 3 and "of its own" in r.stdout and not c.server.posts, r.stdout)
+    c.close()
+    for label, place in (("the superseded request's claim file", "file"), ("the superseded request's ref", "ref")):
+        c = Case(authority)
+        if place == "file":
+            plant(c, SUPERSEDED)
+        else:
+            blob = subprocess.run(["git", "-C", c.root, "hash-object", "-w", "--stdin"], input=b"old", capture_output=True, check=True).stdout.decode().strip()
+            subprocess.run(["git", "-C", c.root, "update-ref", "refs/t3-second-stamp/" + SUPERSEDED, blob], check=True, capture_output=True)
+        r = c.send()
+        untouched = (open(c.old, "rb").read() == b"old claim") if place == "file" else "refs/t3-second-stamp/" + SUPERSEDED in c.refs()
+        report("%s is there: the further attempt is made and it is left as it was" % label, r.returncode == 0 and len(c.server.posts) == 1 and untouched, r.stdout + r.stderr)
+        c.close()
+    c = Case(authority)
+    plant(c, "0" * 64)
+    r = c.send()
+    report("a claim of any other request is there: refused (one further attempt, not one per new request)", r.returncode == 3 and "another attempt" in r.stdout and not c.server.posts, r.stdout)
+    c.close()
+    c = Case(authority)
+    c.send()
+    for name in ("response.body",):
+        os.remove(c.path(os.path.join(SENDER, "results", name)))
+    os.remove(c.path(os.path.join(D, "t3-second-stamp-execution.yaml")))
+    os.remove(c.path(os.path.join(D, "t3-second-stamp-go.yaml")))
+    c.synthetic_request()
+    c.commit = c.commit_all()
+    c.give_go()
+    r = c.send()
+    report("after one attempt, ANOTHER request with a new GO is refused", r.returncode == 3 and "another attempt" in r.stdout and len(c.server.posts) == 1, r.stdout)
+    c.close()
+
+    def refused_by_gate(label, expect, act):
+        c = Case(authority, go=False)
+        act(c)
+        r = c.send()
+        o = c.run(CHECK).stdout
+        report("%s: refused" % label, r.returncode == 3 and ("SECOND-FAIL %s" % expect) in o and not c.server.posts and not c.claim_file(), o[-600:])
+        c.close()
+
+    def old_request(c):
+        with open(os.path.join(ROOT, SENDER, "request.tsq"), "rb") as f:
+            c.rewrite(REQUEST, lambda d, old=f.read(): old)
+        c.name_in_record("request-2\\.tsq", c.path(REQUEST))
+    refused_by_gate("the superseded request as the request", "request.superseded", old_request)
+    for label, changed, expect in (("a GO without the acknowledgement of what is unproven", {"owner_acknowledges_unproven": False}, "go.unproven-not-acknowledged"), ("a GO for another environment", {"execution_environment": "any"}, "go.environment"),
+                                   ("a GO without a full commit id", {"implementation_commit": "abc123"}, "go.implementation"), ("a GO superseding something else", {"supersedes_request_sha256": "0" * 64}, "go.supersedes")):
+        refused_by_gate(label, expect, lambda c, changed=changed: c.give_go(**changed))
+
+    # ---- the code: the same commit, nothing beside it, also at the second look after the preflight
+    c = Case(authority)
+    for rel in (os.path.join(SENDER, "results", "preflight", "earlier", "ca"), os.path.join(SENDER, "__pycache__", "x.pyc"), os.path.join("docs", "evidence", "time-execution-prereq", "__pycache__", "y.pyc")):
+        os.makedirs(os.path.dirname(c.path(rel)), exist_ok=True)
+        open(c.path(rel), "w").close()
+    r = c.send()
+    report("leftovers of an earlier run and compiled caches do not stop a send", r.returncode == 0 and len(c.server.posts) == 1, r.stdout + r.stderr)
+    c.close()
+    for label, rel, expect in (("code edited during the preflight", os.path.join(SENDER, "verify_second_stamp.py"), "differs from the commit"), ("a file put beside the code during the preflight", os.path.join(SENDER, "yaml.py"), "files beside")):
+        c = Case(authority)
+        c.server.hold_crl = True
+        p = c.start()
+        c.server.crl_asked.wait(60)
+        with open(c.path(rel), "a") as f:
+            f.write("# changed\n")
+        c.server.crl_release.set()
+        out = p.communicate(timeout=120)[0]
+        report("%s: refused, nothing consumed" % label, p.returncode == 3 and expect in out and not c.server.posts and not c.claim_file(), out)
+        c.close()
+    probe = "import sys\nsys.path.insert(0, sys.argv[1])\nimport send_second_stamp as s\nfor loopback, request in ((None, s.LIVE_REQUESTS[0]), (None, s.LIVE_REQUESTS[1]), ('x', 'f' * 64), ('x', s.LIVE_REQUESTS[0]), ('x', s.LIVE_REQUESTS[1])):\n    try:\n        s.never_live_in_a_test(loopback, request)\n        print('passes')\n    except s.Refused:\n        print('refused')\n"
+    c = Case(authority)
+    r = subprocess.run([sys.executable, "-c", probe, c.path(SENDER)], capture_output=True, text=True, env=c.env, timeout=60)
+    report("the live requests are refused in a test and only there (the guard alone, nothing sent)", r.stdout.split() == ["passes", "passes", "passes", "refused", "refused"], r.stdout + r.stderr)
+    c.close()
+
+    # ---- what a real run demands. Inside the sandbox nothing can be reached: a run that passes every local check stops at the first download
+    c = Case(authority)
+    r = c.real()
+    report("real run, clean: passes the local checks, stops at the first download, nothing consumed", r.returncode == 3 and "preflight download failed" in r.stdout and not c.claim_file() and not os.path.exists(os.path.join(STATE_PARENT, "cic-t3")), r.stdout + r.stderr)
+    r = c.real("-E")
+    report("real run without -I: refused", r.returncode == 3 and "python3 -I" in r.stdout, r.stdout + r.stderr)
+    for name in ("PYTHONPATH", "SSL_CERT_FILE", "OPENSSL_CONF", "GIT_DIR", "https_proxy"):
+        r = c.real(**{name: "/nonexistent"})
+        report("real run with %s set: refused" % name, r.returncode == 3 and "not clean" in r.stdout and name in r.stdout, r.stdout + r.stderr)
+    code = os.path.join(SENDER, "verify_second_stamp.py")
+    with open(c.path(code), "rb") as f:
+        original = f.read()
+    c.rewrite(code, lambda d: d + b"# changed\n")
+    r = c.real()
+    report("real run, code edited after the commit of the GO: refused", r.returncode == 3 and "differs from the commit" in r.stdout, r.stdout + r.stderr)
+    c.commit_all()
+    r = c.real()
+    report("real run, the edit committed, the GO naming the earlier commit: refused", r.returncode == 3 and "differs from the commit" in r.stdout, r.stdout + r.stderr)
+    c.rewrite(code, lambda d: original)
+    c.commit_all()
+    r = c.real()
+    report("real run, the reviewed code again (record commits on top are fine): local checks pass", "preflight download failed" in r.stdout, r.stdout + r.stderr)
+    planted = c.path(os.path.join(SENDER, "yaml.py"))
+    open(planted, "w").close()
+    r = c.real()
+    report("real run, an untracked file beside the code: refused", r.returncode == 3 and "files beside" in r.stdout, r.stdout + r.stderr)
+    os.remove(planted)
+    os.remove(c.path(os.path.join(D, "t3-second-stamp-go.yaml")))
+    c.give_go(implementation_commit="0" * 40)
+    r = c.real()
+    report("real run, a GO naming a commit that is not there: refused", r.returncode == 3 and "not part of this checkout" in r.stdout, r.stdout + r.stderr)
+    os.remove(c.path(os.path.join(D, "t3-second-stamp-go.yaml")))
+    c.give_go()
+    other_attempt = os.path.join(STATE_PARENT, "cic-t3")
+    os.makedirs(other_attempt)                                             # the sandbox's own, empty stand-in for the real one
+    open(os.path.join(other_attempt, "1" * 64 + ".claim"), "w").close()
+    r = c.real()
+    report("real run: the claims are looked for in the real state directory, whatever XDG_STATE_HOME says", r.returncode == 3 and "another attempt" in r.stdout, r.stdout + r.stderr)
+    shutil.rmtree(other_attempt)
     c.close()
 
     # ---- the offline check rejects what does not belong to this request
@@ -455,14 +621,14 @@ def main():
         tampered("another %s fingerprint in the profile" % name, "pinned %s certificate" % name, other_print)
 
     def trusted_elsewhere(c):
-        put_reply(c, other.reply(request))
+        put_reply(c, other.reply(c.request))
         c.env["SSL_CERT_FILE"], c.env["SSL_CERT_DIR"] = os.path.join(other.folder, "ca.pem"), other.folder
     tampered("another authority whose root the environment trusts", "the signer chains to the pinned root", trusted_elsewhere)
-    tampered("a token signed by another certificate of the SAME root than the pinned one", "the signer is the pinned certificate", lambda c: put_reply(c, authority.reply(request, "tsa2.cnf")))
+    tampered("a token signed by another certificate of the SAME root than the pinned one", "the signer is the pinned certificate", lambda c: put_reply(c, authority.reply(c.request, "tsa2.cnf")))
     manifest_sha = sha(open(os.path.join(ROOT, "docs", "evidence", "time-manifest", "results", "DRYRUN-manifest.txt"), "rb").read())
     tampered("a reply to another request over the same digest (nonce)", "the token answers this request", lambda c: put_reply(c, authority.reply(other_query(manifest_sha))))
     tampered("a token over another digest", "the token is over the manifest digest", lambda c: put_reply(c, authority.reply(other_query("0" * 64))))
-    tampered("a token of another authority", "the token answers this request", lambda c: put_reply(c, other.reply(request)))
+    tampered("a token of another authority", "the token answers this request", lambda c: put_reply(c, other.reply(c.request)))
     tampered("bytes that are no token", "a token with a time", lambda c: put_reply(c, b"not a token"))
     def stale(c):
         e = c.execution()
@@ -495,7 +661,7 @@ def main():
         r = c.verify()
         report("offline check: the recorded %s digest differs: failed" % field, r.returncode == 1 and "recorded digests: FAILED" in r.stdout, r.stdout)
         c.close()
-    for field, rel in (("request", os.path.join(SENDER, "request.tsq")), ("manifest", os.path.join("docs", "evidence", "time-manifest", "results", "DRYRUN-manifest.txt"))):
+    for field, rel in (("request", REQUEST), ("manifest", os.path.join("docs", "evidence", "time-manifest", "results", "DRYRUN-manifest.txt"))):
         c = Case(authority)
         c.send()
         with open(c.path(rel), "ab") as f:
@@ -581,10 +747,8 @@ def main():
     c.send()
     execution = c.path(os.path.join(D, "t3-second-stamp-execution.yaml"))
     os.remove(execution)
-    r = c.send()
-    report("the execution record deleted, the saved reply there: refused", r.returncode == 3 and "already there" in r.stdout and len(c.server.posts) == 1, r.stdout)
     reply = c.path(os.path.join(SENDER, "results", "response.body"))
-    os.remove(reply)
+    os.rename(reply, reply + ".aside")
     r = c.send()
     report("the execution record deleted: the gate allows, the claim refuses", c.state() == "GO_RECORDED" and r.returncode == 3 and "already used" in r.stdout and len(c.server.posts) == 1, r.stdout)
     with open(c.path(os.path.join(D, "t3-second-stamp-go.yaml")), "a") as f:
@@ -596,23 +760,27 @@ def main():
         saved = f.read()
     os.remove(claim_path)
     r = c.send()
-    report("the claim file deleted too: the Git ref refuses", r.returncode == 3 and "ref refs/t3-second-stamp/" in r.stdout and len(c.server.posts) == 1, r.stdout)
+    report("the claim file deleted too: the Git ref refuses", r.returncode == 3 and "already used" in r.stdout and len(c.server.posts) == 1, r.stdout)
     with open(claim_path, "wb") as f:
         f.write(saved)
     subprocess.run(["git", "-C", c.root, "update-ref", "-d", c.refs()[0]], check=True, capture_output=True)
     r = c.send()
     report("the ref deleted, the claim file there: the file refuses", r.returncode == 3 and "already used" in r.stdout and len(c.server.posts) == 1, r.stdout)
     os.remove(claim_path)
+    os.rename(reply + ".aside", reply)
+    r = c.send()
+    report("the record and both claims removed, the saved reply there: still refused", r.returncode == 3 and "already there" in r.stdout and len(c.server.posts) == 1, r.stdout)
+    os.remove(reply)
     r = c.send()
     report("OUTSIDE the trust boundary, both places, the record and the reply removed: it sends again (documented)", r.returncode == 0 and len(c.server.posts) == 2, r.stdout)
     c.close()
 
-    report("no case tried to leave the machine", not left_the_machine, str(left_the_machine[:3]))
     print("self-test: %s" % ("all as expected" if not bad else "%d problem(s)" % bad))
     return 1 if bad else 0
 
 
 if __name__ == "__main__":
+    enter_sandbox()
     try:
         sys.exit(main())
     except SystemExit:

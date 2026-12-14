@@ -15,8 +15,10 @@ DATE = re.compile(r"\d{4}-\d\d-\d\d")
 TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 # AlgorithmIdentifier content: OID 2.16.840.1.101.3.4.2.1 (SHA-256) and NULL
 SHA256_ALGORITHM = bytes.fromhex("06096086480165030402010500")
-BLOCK_KEYS = {"statement", "authority", "endpoint", "manifest", "request", "first_token_record", "waived", "independence_shown", "verification_profile"}
-GO_KEYS = {"go_format", "gate", "approved", "stated_by", "date", "reference", "prepared_digest", "executor", "authority", "endpoint", "manifest_sha256", "request_sha256", "max_requests", "waived", "full_t3_status"}
+SUPERSEDED_REQUEST = "9a2a038890c4dad52c33a585a2407bd2a9081abf6be23ec14c10c4708d22c817"  # sent on 2026-12-11, its local right consumed on 2026-12-14: never again
+BLOCK_KEYS = {"statement", "authority", "endpoint", "manifest", "request", "first_token_record", "waived", "independence_shown", "verification_profile", "recovery"}
+GO_KEYS = {"go_format", "gate", "approved", "stated_by", "date", "reference", "prepared_digest", "executor", "authority", "endpoint", "manifest_sha256", "request_sha256", "max_requests", "waived", "full_t3_status",
+           "implementation_commit", "execution_environment", "supersedes_request_sha256", "owner_acknowledges_unproven"}
 
 
 class Invalid(Exception):
@@ -173,6 +175,17 @@ def _prepared(ctx):
     # the request: the exact bytes, a complete RFC 3161 request for the digest of that manifest
     request = read_bound(ctx["root"], b["request"], "request")
     need(request_digest(request) == hashlib.sha256(manifest).digest(), "request.other-digest")
+    # this request replaces one that must never be sent again; what is not known about that one is written out
+    rc = b["recovery"]
+    exact(rc, {"statement", "supersedes_request_sha256", "superseded_was_sent", "unproven", "incident_record"}, "recovery.form")
+    ground = rc["statement"]
+    exact(ground, {"kind", "date", "reference", "authenticity"}, "recovery.statement")
+    need(ground["kind"] == "owner_statement" and str(ground["reference"]).strip() and str(ground["authenticity"]).strip(), "recovery.statement")
+    day(ground["date"], "recovery.statement")
+    need(rc["supersedes_request_sha256"] == SUPERSEDED_REQUEST, "recovery.supersedes")
+    need(b["request"]["sha256"] != SUPERSEDED_REQUEST, "request.superseded")
+    need(str(rc["superseded_was_sent"]).strip() and str(rc["unproven"]).strip(), "recovery.form")
+    read_bound(ctx["root"], rc["incident_record"], "recovery.incident")
     # how the reply will be checked (addresses, certificates, pins, rules) is part of what the owner approves
     try:
         profile = json.loads(read_bound(ctx["root"], b["verification_profile"], "profile").decode("utf-8"))
@@ -203,6 +216,11 @@ def _go(path, block, digest, full_state, first_go_path):
     need(type(g["max_requests"]) is int and g["max_requests"] == 1, "go.more-than-one-request")
     need(isinstance(g["waived"], list) and sorted(map(str, g["waived"])) == sorted(map(str, block["waived"])), "go.waived")
     need(g["full_t3_status"] == full_state, "go.full-status")
+    # which code may act on this GO (the sender compares it with the checkout), and what the owner knows about the earlier request
+    need(re.fullmatch(r"[0-9a-f]{40}", str(g["implementation_commit"])) is not None, "go.implementation")
+    need(g["execution_environment"] == "clean-checkout", "go.environment")
+    need(g["supersedes_request_sha256"] == block["recovery"]["supersedes_request_sha256"], "go.supersedes")
+    need(g["owner_acknowledges_unproven"] is True, "go.unproven-not-acknowledged")
     return given
 
 

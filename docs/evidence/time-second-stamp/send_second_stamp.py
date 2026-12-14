@@ -1,15 +1,17 @@
 """The ONE sender of the second time stamp. It sends only when the repository's gate says so (check_t3_readiness.py --second-may-send), and it consumes the right to send ATOMICALLY before the first byte leaves.
+It runs only from a checkout whose code equals the commit the GO names; outside --loopback also only as `python3 -I`, with no redirecting environment variable, and its claim directory comes from the password database.
 Order: gate verdict, preflight (downloads and compares the authority's certificates, CRL and policy pages; a failure consumes nothing), claim, execution record, ONE request without redirect or retry, reply record.
 THE CLAIM is keyed by the digest of the request bytes, so neither editing the GO nor deleting the execution record gives the right back. It is taken in two places, each by an atomic create: a file in the user's state
-directory and a Git ref of this repository. Either one refuses. TRUST BOUNDARY: one user on one machine and one repository; removing both, or sending from another machine or with another tool, is outside what this can prevent.
-Exit: 0 a token reply is recorded, 1 sent but no token (never repeat), 3 nothing was sent. --loopback URL (tests only) replaces the authority with a server on 127.0.0.1; no other host is accepted."""
-import datetime, hashlib, http.client, json, os, subprocess, sys, tempfile, urllib.error, urllib.parse, urllib.request
+directory and a Git ref of this repository. Either one refuses, and so does a claim of any other request than the superseded one. TRUST BOUNDARY: one user on one machine and one repository; removing both, or sending from another machine or with another tool, is outside what this can prevent.
+Exit: 0 a token reply is recorded, 1 sent but no token (never repeat), 3 nothing was sent. --loopback URL (tests only) replaces the authority with a server on 127.0.0.1; no other host is accepted, a live request is never sent and XDG_STATE_HOME must be a directory of its own."""
+import datetime, hashlib, http.client, json, os, pwd, subprocess, sys, tempfile, urllib.error, urllib.parse, urllib.request
 
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 PREREQ = os.path.join(ROOT, "docs", "evidence", "time-execution-prereq")
+sys.dont_write_bytecode = True                      # -I ignores the environment: nothing is written beside the reviewed code
 sys.path.insert(0, PREREQ)
 import second_stamp as gate
 
@@ -20,6 +22,12 @@ PREFLIGHT_LIMIT = 8 * 1024 * 1024
 REPLY_LIMIT = 1024 * 1024
 # nothing but the CA file given on the command line is trusted: no system store, no SSL_CERT_DIR
 TRUST_ONLY = ("-no-CApath", "-no-CAstore")
+# the requests of this repository that are real: a --loopback (test) run never sends them
+LIVE_REQUESTS = (gate.SUPERSEDED_REQUEST, "6542cf10ed3900facbee609124977729c3522ff0d20165fc6723868a67948410")
+REFS = "refs/t3-second-stamp/"
+CODE_DIRS = ("docs/evidence/time-second-stamp", "docs/evidence/time-execution-prereq")
+REDIRECTING = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "LD_PRELOAD", "LD_LIBRARY_PATH", "SSL_CERT_FILE", "SSL_CERT_DIR", "OPENSSL_CONF", "OPENSSL_MODULES",
+               "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "http_proxy", "https_proxy", "all_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY")
 
 
 class Refused(Exception):
@@ -62,20 +70,42 @@ def git(*args, data=None):
     return subprocess.run(["git", "-C", ROOT] + list(args), input=data, capture_output=True, timeout=60)
 
 
-def state_dir():
-    return os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state"), "cic-t3")
+def real_state_dir():
+    """from the password database: no environment variable moves it"""
+    return os.path.join(pwd.getpwuid(os.getuid()).pw_dir, ".local", "state", "cic-t3")
 
 
-def claim_places(request_sha):
-    return os.path.join(state_dir(), request_sha + ".claim"), "refs/t3-second-stamp/" + request_sha
+def state_dir(loopback):
+    if loopback is None:
+        return real_state_dir()
+    chosen = os.environ.get("XDG_STATE_HOME")
+    if not chosen or os.path.realpath(os.path.join(chosen, "cic-t3")) == os.path.realpath(real_state_dir()):
+        raise Refused("--loopback needs an XDG_STATE_HOME of its own")
+    return os.path.join(chosen, "cic-t3")
 
 
-def claim(request_sha, note):
+def claim_places(request_sha, directory):
+    return os.path.join(directory, request_sha + ".claim"), REFS + request_sha
+
+
+def no_other_attempt(request_sha, directory):
+    """one further attempt after the superseded request: any trace of another one stops here. The superseded request's own claim stays where it is and is not touched"""
+    refs = git("for-each-ref", "--format=%(refname)", REFS)
+    if refs.returncode:
+        raise Refused("the claims of the repository cannot be read")
+    found = set(refs.stdout.decode().split())
+    found = {name[len(REFS):] for name in found} | ({n[:-len(".claim")] for n in os.listdir(directory) if n.endswith(".claim")} if os.path.isdir(directory) else set())
+    if request_sha in found:
+        raise Refused("the right to send this request is already used (%s or %s%s)" % (claim_places(request_sha, directory)[0], REFS, request_sha))
+    others = sorted(found - {gate.SUPERSEDED_REQUEST})
+    if others:
+        raise Refused("another attempt under this gate exists (%s); a further one needs a new decision" % ", ".join(others))
+
+
+def claim(request_sha, note, directory):
     """take the one right to send this request; whatever fails afterwards, it stays taken"""
-    path, ref = claim_places(request_sha)
-    if git("rev-parse", "--verify", "--quiet", ref).returncode == 0:
-        raise Refused("the right to send this request is already used (ref %s)" % ref)
-    os.makedirs(state_dir(), mode=0o700, exist_ok=True)
+    path, ref = claim_places(request_sha, directory)
+    os.makedirs(directory, mode=0o700, exist_ok=True)
     try:
         create(path, note)
     except FileExistsError:
@@ -83,6 +113,33 @@ def claim(request_sha, note):
     blob = git("hash-object", "-w", "--stdin", data=note)
     if blob.returncode or git("update-ref", ref, blob.stdout.decode().strip(), "0" * 40).returncode:
         raise Refused("the claim could not be recorded in the repository; the right is treated as used")
+
+
+def clean_environment():
+    """outside --loopback: isolated mode and no variable that changes what is loaded, trusted or contacted"""
+    if not sys.flags.isolated:
+        raise Refused("run it as: python3 -I send_second_stamp.py")
+    present = sorted(n for n in REDIRECTING if os.environ.get(n))
+    if present:
+        raise Refused("the environment is not clean: %s" % ", ".join(present))
+
+
+def reviewed_code(commit):
+    """the programs in this checkout are those of the commit the GO names; nothing was put beside them"""
+    if git("merge-base", "--is-ancestor", commit, "HEAD").returncode:
+        raise Refused("the commit the GO names is not part of this checkout")
+    if git("diff", "--quiet", commit, "--", *CODE_DIRS).returncode:
+        raise Refused("the code differs from the commit the GO names")
+    status = git("status", "--porcelain", "--untracked-files=all", "--ignored", "--", *CODE_DIRS)
+    # results/ holds what a run downloads and receives: data, nothing imports from there
+    extra = [line[3:] for line in status.stdout.decode().splitlines() if "__pycache__" not in line and not line[3:].startswith(CODE_DIRS[0] + "/results/")]
+    if status.returncode or extra:
+        raise Refused("there are files beside the reviewed code: %s" % ", ".join(extra[:3]))
+
+
+def never_live_in_a_test(loopback, request_sha):
+    if loopback is not None and request_sha in LIVE_REQUESTS:
+        raise Refused("--loopback never sends a live request: a test uses a synthetic one")
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -164,7 +221,7 @@ def preflight(pins, loopback, folder, timeout):
 
 
 def may_send():
-    r = subprocess.run([sys.executable, os.path.join(PREREQ, "check_t3_readiness.py"), "--second-may-send"], capture_output=True, text=True, timeout=120)
+    r = subprocess.run([sys.executable, "-I", "-B", os.path.join(PREREQ, "check_t3_readiness.py"), "--second-may-send"], capture_output=True, text=True, timeout=120)
     if r.returncode != 0:
         raise Refused("the gate does not permit sending:\n" + "\n".join(l for l in r.stdout.splitlines() if l.startswith(("SECOND", "T3 second"))))
 
@@ -198,9 +255,17 @@ def snapshot():
 
 
 def run(loopback=None, timeout=90):
+    if loopback is None:
+        clean_environment()
     may_send()
     block, pins, approved = snapshot()
     request = approved[os.path.join(ROOT, block["request"]["path"])]
+    request_sha = sha(request)
+    never_live_in_a_test(loopback, request_sha)
+    directory = state_dir(loopback)
+    commit = gate.load(GO)["implementation_commit"]
+    reviewed_code(commit)
+    no_other_attempt(request_sha, directory)
     endpoint = rebase(block["endpoint"], loopback)
     folder = os.path.join(RESULTS, "preflight", "%s-%d" % (now().replace(":", ""), os.getpid()))
     os.makedirs(folder)
@@ -209,13 +274,15 @@ def run(loopback=None, timeout=90):
     may_send()
     if snapshot()[2] != approved:
         raise Refused("the records changed during the preflight")
+    reviewed_code(commit)
     # a reply that could not be saved after sending would be lost: what is left of an earlier attempt stops this one first
     for name in ("response.body", "response.incomplete"):
         if os.path.lexists(os.path.join(RESULTS, name)):
             raise Refused("%s is already there: an attempt was made" % name)
     go_sha = sha(approved[GO])
     attempt = {"sent": now(), "request_sha256": block["request"]["sha256"]}
-    claim(block["request"]["sha256"], json.dumps(dict(attempt, go_sha256=go_sha, pid=os.getpid()), sort_keys=True).encode("utf-8"))
+    note = dict(attempt, go_sha256=go_sha, pid=os.getpid(), implementation_commit=commit, mode="loopback" if loopback is not None else "authority")
+    claim(request_sha, json.dumps(note, sort_keys=True).encode("utf-8"), directory)
 
     def bound(path):
         with open(path, "rb") as f:

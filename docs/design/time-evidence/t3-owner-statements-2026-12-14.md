@@ -42,3 +42,39 @@ Earlier the same day the owner passed in a narrowed GO for one request, with the
 > A jelenlegi végrehajtási HOLD változatlanul érvényes.
 >
 > A PR független review-ja és merge-je után a tényleges időbélyeg-kéréshez új, külön tulajdonosi GO szükséges.
+
+## S12: the recovery path (request 2)
+
+> **DÖNTÉS – B RECOVERY PATH**
+>
+> A B helyreállítási út előkészítését engedélyezem.
+>
+> A 2026-12-11-i változatlan kérés használatára vonatkozó kikötést kizárólag az új kérés előkészítésének céljára feloldom.
+>
+> **Kötelező feltételek:**
+>
+> 1. A meglévő claim változatlanul megőrzendő. Törlése, módosítása és újraaktiválása tilos.
+> 2. A régi kérés, annak digestje és az incident rekord megőrzendő.
+> 3. Az eredeti 92 rekordos manifest bájtszinten változatlan marad.
+> 4. Az új RFC 3161 kérés új, kriptográfiailag megfelelő véletlen nonce-szal készüljön.
+> 5. Az új kérés manifest-digestje egyezzen az első Stamper-bélyeg manifest-digestjével.
+> 6. Az új és a régi kérés közötti helyreállítási kapcsolat explicit módon legyen dokumentálva.
+> 7. A korábbi kérés nem használható fel újra.
+> 8. Az incident státusza ne állítsa bizonyított tényként a külső POST elmaradását.
+> 9. Az új GO egyelőre csak jóváhagyatlan tervezet lehet. A tényleges GO-nak az esetleges korábbi külső kérés fennmaradó bizonytalanságát is explicit módon kezelnie kell.
+>
+> **Tesztizoláció**
+>
+> A Factory saját megállapítása szerint a jelenlegi izoláció nem biztonsági határ.
+>
+> Ezért a küldő és a verifier mutációs tesztelésénél a külső hálózati elérést a tesztelt kódtól független, operációs rendszer szintű kontrollal kell megakadályozni.
+>
+> A tesztek kizárólag elkülönített HOME, XDG_STATE_HOME, Git repository, végrehajtási állapottér és szintetikus kérésdigest alatt futhatnak. Az éles kérés offline parser-fixture-ként vizsgálható, de küldési tesztben nem használható.
+
+## S13: what the four earlier requests and the further GO mean
+
+> A december 11-i négy tényleges küldési kísérletet és a december 14-i tesztfutások bizonytalanságát külön történeti evidenciaként kell megőrizni.
+>
+> A HTTP 500 nem bizonyítja a szolgáltatói feldolgozás elmaradását.
+>
+> Az új GO-tervezet egyetlen további, külön engedélyezendő kísérletre vonatkozhat, nem a teljes történeti folyamat első vagy egyetlen kísérletére.

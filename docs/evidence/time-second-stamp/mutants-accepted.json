@@ -62,12 +62,6 @@
  {
   "file": "send_second_stamp.py",
   "kind": "int changed",
-  "line": "r = subprocess.run([sys.executable, os.path.join(PREREQ",
-  "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
- },
- {
-  "file": "send_second_stamp.py",
-  "kind": "int changed",
   "line": "os.path.join(ROOT, pins[\"tsa\"][\"file\"])], capture_output=True, timeout=60)",
   "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
  },
@@ -88,12 +82,6 @@
   "kind": "int changed",
   "line": "status = run(arg(\"--loopback\"), float(",
   "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
- },
- {
-  "file": "send_second_stamp.py",
-  "kind": "bool flipped",
-  "line": "claim(block[",
-  "reason": "the order of keys in a written file; readers do not depend on it"
  },
  {
   "file": "send_second_stamp.py",
@@ -154,5 +142,41 @@
   "kind": "bool flipped",
   "line": "s.replace(s.EXECUTION,",
   "reason": "the order of keys in a written file; readers do not depend on it"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "r = subprocess.run([sys.executable, \"-I\", \"-B\"",
+  "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "bool flipped",
+  "line": "claim(request_sha, json.dumps(note",
+  "reason": "the order of keys in a written file; readers do not depend on it"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "operand 0 dropped",
+  "line": "if status.returncode or extra:",
+  "reason": "redundant: git diff on the same paths runs first and fails under the same conditions"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "raise Refused(\"the right to send this request is already used (%s or %s%s)\"",
+  "reason": "only which of the two places a refusal message names"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "raise Refused(\"there are files beside the reviewed code",
+  "reason": "only how many names a refusal message lists"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "extra = [line[3:] for line in status.stdout",
+  "reason": "only the text of the listed names; the decision uses the second slice, which the leftover case covers"
  }
 ]

@@ -62,7 +62,8 @@ class Case:
         digest = [l for l in o.splitlines() if l.startswith("second prepared_digest: ")][-1].split(": ")[1]
         b = self.block()
         g = {"go_format": 1, "gate": "t3-second-stamp", "approved": True, "stated_by": "owner", "date": "2026-12-15", "reference": "fixture", "prepared_digest": digest, "executor": "fixture", "authority": b["authority"],
-             "endpoint": b["endpoint"], "manifest_sha256": b["manifest"]["sha256"], "request_sha256": b["request"]["sha256"], "max_requests": 1, "waived": list(b["waived"]), "full_t3_status": "NOT_PREPARED"}
+             "endpoint": b["endpoint"], "manifest_sha256": b["manifest"]["sha256"], "request_sha256": b["request"]["sha256"], "max_requests": 1, "waived": list(b["waived"]), "full_t3_status": "NOT_PREPARED", "implementation_commit": "a" * 40, "execution_environment": "clean-checkout",
+             "supersedes_request_sha256": b["recovery"]["supersedes_request_sha256"], "owner_acknowledges_unproven": True}
         if mut:
             mut(g)
         with open(self.go_path, "w", encoding="utf-8") as f:
@@ -179,6 +180,32 @@ def main():
         c.give_go()
         profile(lambda p: p.__setitem__("crl", {"url": "https://example.invalid/x"}))(c)
     refusal("the profile changed and named anew after the GO", "go.digest", reprofiled)
+    # ---- the recovery: one request replaces one that is never sent again
+    def rec(fn):
+        return blk(lambda b: fn(b["recovery"]))
+    refusal("no recovery written out", "block.form", blk(lambda b: b.pop("recovery")))
+    refusal("an unknown field in the recovery", "recovery.form", rec(lambda r: r.__setitem__("note", "x")))
+    refusal("the recovery statement is not the owner's", "recovery.statement", rec(lambda r: r["statement"].__setitem__("kind", "reviewer_recommendation")))
+    refusal("an unknown field in the recovery statement", "recovery.statement", rec(lambda r: r["statement"].__setitem__("note", "x")))
+    for field in ("reference", "authenticity"):
+        refusal("the recovery statement without a %s" % field, "recovery.statement", rec(lambda r, field=field: r["statement"].__setitem__(field, " ")))
+    refusal("the recovery statement dated on a day that does not exist", "recovery.statement", rec(lambda r: r["statement"].__setitem__("date", "2026-12-32")))
+    refusal("another superseded request", "recovery.supersedes", rec(lambda r: r.__setitem__("supersedes_request_sha256", "0" * 64)))
+    for field in ("superseded_was_sent", "unproven"):
+        refusal("the recovery without %s" % field, "recovery.form", rec(lambda r, field=field: r.__setitem__(field, "")))
+    refusal("the incident record changed", "recovery.incident.digest", rec(lambda r: r["incident_record"].__setitem__("sha256", "0" * 64)))
+    refusal("no incident record file", "recovery.incident.file", rec(lambda r: r["incident_record"].__setitem__("path", "docs/none")))
+    refusal("the incident record outside the repository", "recovery.incident.path", rec(lambda r: r["incident_record"].__setitem__("path", "../x")))
+    def superseded(c):
+        old = "docs/evidence/time-second-stamp/request.tsq"
+        c.record(lambda r: r["second_stamp"].__setitem__("request", {"path": old, "sha256": sha(c.read(old))}))
+    refusal("the superseded request named as the request", "request.superseded", superseded)
+    for label, needle, changed in (("a commit id that is short", "go.implementation", {"implementation_commit": "a" * 39}), ("a commit id that is not hexadecimal", "go.implementation", {"implementation_commit": "A" * 40}),
+                                   ("another execution environment", "go.environment", {"execution_environment": "any"}), ("another superseded request in the GO", "go.supersedes", {"supersedes_request_sha256": "0" * 64}),
+                                   ("what is unproven not acknowledged", "go.unproven-not-acknowledged", {"owner_acknowledges_unproven": False}), ("acknowledged as a text", "go.unproven-not-acknowledged", {"owner_acknowledges_unproven": "true"})):
+        refusal("the GO with " + label, needle, lambda c, changed=changed: c.give_go(mut=lambda g: g.update(changed)))
+    for field in ("implementation_commit", "execution_environment", "supersedes_request_sha256", "owner_acknowledges_unproven"):
+        refusal("a GO without %s" % field, "go.form", lambda c, field=field: c.give_go(mut=lambda g: g.pop(field)))
     refusal("independence claimed as shown", "block.independence", blk(lambda b: b.__setitem__("independence_shown", True)))
     refusal("an authority the gate does not know", "authority.unknown", blk(lambda b: b.__setitem__("authority", "DigiCert")))
     refusal("another endpoint", "authority.endpoint", blk(lambda b: b.__setitem__("endpoint", "https://example.invalid/tsr")))
@@ -355,7 +382,7 @@ def main():
     manifest_rel = "docs/evidence/time-manifest/results/DRYRUN-manifest.txt"
     def point(field, value):
         return lambda c: c.record(lambda r: r["second_stamp"][field].__setitem__("path", value))
-    refusal("the request file a symbolic link leading out", "request.outside", linked("docs/evidence/time-second-stamp/request.tsq"))
+    refusal("the request file a symbolic link leading out", "request.outside", linked("docs/evidence/time-second-stamp/request-2.tsq"))
     refusal("the first token record a symbolic link leading out", "first.token-record.outside", linked("docs/design/time-evidence/t3-first-stamp-record-2026-12-11.md"))
     def linked_copy(c):
         c.write("evidence/m.txt", c.read(manifest_rel)); linked("evidence/m.txt")(c); point("manifest", "evidence/m.txt")(c)
@@ -378,7 +405,7 @@ def main():
         shutil.copy(c.exec_path, out.name); os.remove(c.exec_path); os.symlink(out.name, c.exec_path)
     refusal("the execution record a symbolic link leading out", "execution.outside", linked_execution)
     def inner_link(c):
-        os.rename(c.path("docs/evidence/time-second-stamp/request.tsq"), c.path("evidence.tsq")); os.symlink(c.path("evidence.tsq"), c.path("docs/evidence/time-second-stamp/request.tsq"))
+        os.rename(c.path("docs/evidence/time-second-stamp/request-2.tsq"), c.path("evidence.tsq")); os.symlink(c.path("evidence.tsq"), c.path("docs/evidence/time-second-stamp/request-2.tsq"))
     state_case("a symbolic link that stays inside the root is followed", "PREPARED_FOR_OWNER_GO", inner_link)
     def reply_link(c):
         ran(2)(c); linked("evidence/reply.bin")(c)
