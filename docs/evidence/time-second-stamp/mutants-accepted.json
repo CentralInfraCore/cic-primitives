@@ -1,0 +1,158 @@
+[
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "sys.path.insert(0, PREREQ)",
+  "reason": "equivalent: the change cannot alter any outcome"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "PREFLIGHT_LIMIT = 8 * 1024 * 1024",
+  "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "data = reply.read(limit + 1)",
+  "reason": "equivalent: the change cannot alter any outcome"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "operand 0 dropped",
+  "line": "if blob.returncode or git(",
+  "reason": "redundant: without a blob there is no object id and update-ref fails by itself"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "operand 0 dropped",
+  "line": "if converted.returncode or subprocess.run(",
+  "reason": "redundant: without a converted CRL the verification with -crl_check fails by itself"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "def run(loopback=None, timeout=90):",
+  "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "return subprocess.run([\"git\", \"-C\", ROOT]",
+  "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "r = subprocess.run([\"openssl\", \"x509\"",
+  "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "converted = subprocess.run([\"openssl\", \"crl\"",
+  "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "bool flipped",
+  "line": "converted = subprocess.run([\"openssl\", \"crl\"",
+  "reason": "only whether openssl's messages are captured"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "r = subprocess.run([sys.executable, os.path.join(PREREQ",
+  "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "os.path.join(ROOT, pins[\"tsa\"][\"file\"])], capture_output=True, timeout=60)",
+  "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "operand 1 dropped",
+  "line": "arg = lambda n:",
+  "reason": "an option given without a value then ends in an error before anything is read or sent"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "operand 0 dropped",
+  "line": "status = run(arg(\"--loopback\"), float(",
+  "reason": "ignores --timeout and uses the default limit"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "int changed",
+  "line": "status = run(arg(\"--loopback\"), float(",
+  "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "bool flipped",
+  "line": "claim(block[",
+  "reason": "the order of keys in a written file; readers do not depend on it"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "bool flipped",
+  "line": "create(EXECUTION,",
+  "reason": "the order of keys in a written file; readers do not depend on it"
+ },
+ {
+  "file": "send_second_stamp.py",
+  "kind": "bool flipped",
+  "line": "replace(EXECUTION,",
+  "reason": "the order of keys in a written file; readers do not depend on it"
+ },
+ {
+  "file": "verify_second_stamp.py",
+  "kind": "operand 1 dropped",
+  "line": "r = e.get(\"response\") or {}",
+  "reason": "with no reply recorded it still refuses, only with an error instead of a message"
+ },
+ {
+  "file": "verify_second_stamp.py",
+  "kind": "int changed",
+  "line": "return subprocess.run([\"openssl\"] + list(args)",
+  "reason": "a size or time limit; a changed bound only moves the point of an already fail-closed refusal"
+ },
+ {
+  "file": "verify_second_stamp.py",
+  "kind": "operand 0 dropped",
+  "line": "moment = moment or datetime.datetime.strptime(",
+  "reason": "equivalent: the change cannot alter any outcome (the other format raises and keeps the value)"
+ },
+ {
+  "file": "verify_second_stamp.py",
+  "kind": "operand 1 dropped",
+  "line": "one = actual is not None and actual.count(",
+  "reason": "redundant: openssl ts -verify refuses a token with more than one signer"
+ },
+ {
+  "file": "verify_second_stamp.py",
+  "kind": "operand 0 dropped",
+  "line": "step(\"the signer is the pinned certificate\"",
+  "reason": "redundant: without one signer the previous step has already failed"
+ },
+ {
+  "file": "verify_second_stamp.py",
+  "kind": "operand 0 dropped",
+  "line": "step(\"the signer is not revoked\"",
+  "reason": "redundant: without one signer an earlier step has already failed"
+ },
+ {
+  "file": "verify_second_stamp.py",
+  "kind": "int changed",
+  "line": "sent - skew <= moment.replace(microsecond=0)",
+  "reason": "equivalent: the change cannot alter any outcome (a microsecond against whole seconds)"
+ },
+ {
+  "file": "verify_second_stamp.py",
+  "kind": "bool flipped",
+  "line": "s.replace(s.EXECUTION,",
+  "reason": "the order of keys in a written file; readers do not depend on it"
+ }
+]

@@ -15,7 +15,7 @@ DATE = re.compile(r"\d{4}-\d\d-\d\d")
 TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 # AlgorithmIdentifier content: OID 2.16.840.1.101.3.4.2.1 (SHA-256) and NULL
 SHA256_ALGORITHM = bytes.fromhex("06096086480165030402010500")
-BLOCK_KEYS = {"statement", "authority", "endpoint", "manifest", "request", "first_token_record", "waived", "independence_shown"}
+BLOCK_KEYS = {"statement", "authority", "endpoint", "manifest", "request", "first_token_record", "waived", "independence_shown", "verification_profile"}
 GO_KEYS = {"go_format", "gate", "approved", "stated_by", "date", "reference", "prepared_digest", "executor", "authority", "endpoint", "manifest_sha256", "request_sha256", "max_requests", "waived", "full_t3_status"}
 
 
@@ -173,6 +173,14 @@ def _prepared(ctx):
     # the request: the exact bytes, a complete RFC 3161 request for the digest of that manifest
     request = read_bound(ctx["root"], b["request"], "request")
     need(request_digest(request) == hashlib.sha256(manifest).digest(), "request.other-digest")
+    # how the reply will be checked (addresses, certificates, pins, rules) is part of what the owner approves
+    try:
+        profile = json.loads(read_bound(ctx["root"], b["verification_profile"], "profile").decode("utf-8"))
+        need(profile["authority"] == name and profile["endpoint"] == b["endpoint"], "profile.of-another-authority")
+        for anchor in ("ca", "tsa"):
+            read_bound(ctx["root"], {"path": profile[anchor]["file"], "sha256": profile[anchor]["sha256"]}, "profile.%s" % anchor)
+    except (ValueError, KeyError, TypeError):
+        raise Invalid("profile.form")
     # what is missing for the full T3 is written out, exactly
     need(isinstance(b["waived"], list) and sorted(map(str, b["waived"])) == sorted(ctx["open_pre"]), "waived.not-the-open-conditions")
     expected = sorted(({k: r.get(k) for k in ("id", "repo", "path", "ref", "commit")} for r in ctx["inventory"].get("open_records", [])), key=lambda r: str(r["id"]))
@@ -200,7 +208,7 @@ def _go(path, block, digest, full_state, first_go_path):
 
 def _execution(path, go_path, root, block, given):
     e = load(path)
-    need(isinstance(e, dict) and set(e) <= {"execution_format", "gate", "go_sha256", "attempts", "response", "verification", "acceptance"} and {"execution_format", "gate", "go_sha256", "attempts"} <= set(e), "execution.form")
+    need(isinstance(e, dict) and set(e) <= {"execution_format", "gate", "go_sha256", "attempts", "preflight", "response", "verification", "acceptance"} and {"execution_format", "gate", "go_sha256", "attempts", "preflight"} <= set(e), "execution.form")
     need(e["execution_format"] == 1 and e["gate"] == "t3-second-stamp", "execution.form")
     need(e["go_sha256"] == hashlib.sha256(read_bytes(go_path)).hexdigest(), "execution.other-go")
     a = e["attempts"]
@@ -209,6 +217,11 @@ def _execution(path, go_path, root, block, given):
     need(a[0]["request_sha256"] == block["request"]["sha256"], "execution.attempt")
     sent = moment(a[0]["sent"], "execution.attempt")
     need(sent.date() >= given, "execution.before-the-go")
+    # what the authority served before the attempt is kept, byte for byte
+    kept = e["preflight"]
+    need(isinstance(kept, dict) and {"ca", "tsa", "crl"} <= set(kept), "preflight.form")
+    for name in sorted(map(str, kept)):
+        read_bound(root, kept[name], "preflight")
     if "response" not in e:
         need("verification" not in e and "acceptance" not in e, "execution.order")
         return "ATTEMPTED"

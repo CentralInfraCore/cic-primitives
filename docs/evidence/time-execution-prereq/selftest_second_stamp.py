@@ -1,6 +1,6 @@
 """Self-test of the second-stamp gate (second_stamp.py): every state, every refusal, and that no state of it moves the verdict of the full T3 or of the first stamp. Each case runs check_t3_readiness.py on a COPY of docs/ in a
 temporary root. A refusal counts only when the second verdict is INVALID, the intended SECOND-FAIL label is printed and --second-may-send exits 1. Exit: 0 all as expected, 1 otherwise, 2 the self-test could not run."""
-import copy, hashlib, os, shutil, subprocess, sys, tempfile
+import copy, hashlib, json, os, shutil, subprocess, sys, tempfile
 
 import yaml
 
@@ -72,7 +72,11 @@ class Case:
         b = self.block()
         with open(self.go_path, "rb") as f:
             gsha = sha(f.read())
-        e = {"execution_format": 1, "gate": "t3-second-stamp", "go_sha256": gsha, "attempts": [{"sent": "2026-12-15T10:00:00Z", "request_sha256": b["request"]["sha256"]}]}
+        e = {"execution_format": 1, "gate": "t3-second-stamp", "go_sha256": gsha, "attempts": [{"sent": "2026-12-15T10:00:00Z", "request_sha256": b["request"]["sha256"]}], "preflight": {}}
+        for name in ("ca", "tsa", "crl"):
+            data = b"fixture " + name.encode()
+            self.write("evidence/preflight/" + name, data)
+            e["preflight"][name] = {"path": "evidence/preflight/" + name, "sha256": sha(data)}
         if upto >= 2:
             token = b"fixture token " + bytes.fromhex(b["manifest"]["sha256"]) if body is None else body
             self.write("evidence/reply.bin", token)
@@ -148,6 +152,33 @@ def main():
     refusal("an unknown field in the block", "block.form", blk(lambda b: b.__setitem__("note", "x")))
     refusal("a missing field in the block", "block.form", blk(lambda b: b.pop("waived")))
     refusal("the statement is not the owner's", "block.statement", blk(lambda b: b["statement"].__setitem__("kind", "reviewer_recommendation")))
+    PINS = "docs/evidence/time-second-stamp/pins.json"
+    ANCHORS = {"ca": "docs/evidence/time-second-stamp/anchors/ca.pem", "tsa": "docs/evidence/time-second-stamp/anchors/tsa.crt"}
+    def profile(change, raw=None):
+        def act(c):
+            data = raw
+            if data is None:
+                p = json.loads(c.read(PINS))
+                change(p)
+                data = json.dumps(p).encode()
+            c.write(PINS, data)
+            c.record(lambda r: r["second_stamp"]["verification_profile"].__setitem__("sha256", sha(data)))
+        return act
+    refusal("the profile changed without being named anew", "profile.digest", lambda c: c.write(PINS, c.read(PINS) + b" "))
+    refusal("no profile file", "profile.file", lambda c: os.remove(c.path(PINS)))
+    refusal("the profile reference has a further field", "profile.form", blk(lambda b: b["verification_profile"].__setitem__("note", "x")))
+    refusal("a profile that is not JSON", "profile.form", profile(None, raw=b"not json"))
+    refusal("a profile that is a list", "profile.form", profile(None, raw=b"[]"))
+    refusal("a profile without anchors", "profile.form", profile(lambda p: p.pop("ca")))
+    refusal("a profile of another authority", "profile.of-another-authority", profile(lambda p: p.__setitem__("authority", "Other")))
+    refusal("a profile of another endpoint", "profile.of-another-authority", profile(lambda p: p.__setitem__("endpoint", "https://example.invalid/tsr")))
+    for anchor, rel in ANCHORS.items():
+        refusal("the %s anchor changed" % anchor, "profile.%s.digest" % anchor, lambda c, rel=rel: c.write(rel, b"x"))
+        refusal("a %s anchor outside the repository" % anchor, "profile.%s.path" % anchor, profile(lambda p, anchor=anchor: p[anchor].__setitem__("file", "../x")))
+    def reprofiled(c):
+        c.give_go()
+        profile(lambda p: p.__setitem__("crl", {"url": "https://example.invalid/x"}))(c)
+    refusal("the profile changed and named anew after the GO", "go.digest", reprofiled)
     refusal("independence claimed as shown", "block.independence", blk(lambda b: b.__setitem__("independence_shown", True)))
     refusal("an authority the gate does not know", "authority.unknown", blk(lambda b: b.__setitem__("authority", "DigiCert")))
     refusal("another endpoint", "authority.endpoint", blk(lambda b: b.__setitem__("endpoint", "https://example.invalid/tsr")))
@@ -293,6 +324,14 @@ def main():
     refusal("an empty execution file", "execution.form", raw_execution(""))
     refusal("an execution record without its gate", "execution.form", ran(1, mut=lambda e: e.pop("gate")))
     refusal("execution format 2", "execution.form", ran(1, mut=lambda e: e.__setitem__("execution_format", 2)))
+    refusal("no record of what the authority served", "execution.form", ran(1, mut=lambda e: e.pop("preflight")))
+    refusal("the served documents are a list", "preflight.form", ran(1, mut=lambda e: e.__setitem__("preflight", [])))
+    refusal("the served documents are a list of the right names", "preflight.form", ran(1, mut=lambda e: e.__setitem__("preflight", ["ca", "tsa", "crl"])))
+    for name in ("ca", "tsa", "crl"):
+        refusal("no served %s kept" % name, "preflight.form", ran(1, mut=lambda e: e["preflight"].pop(name)))
+        refusal("the kept %s has another digest" % name, "preflight.digest", ran(1, mut=lambda e: e["preflight"][name].__setitem__("sha256", "0" * 64)))
+    refusal("a kept document outside the repository", "preflight.path", ran(1, mut=lambda e: e["preflight"]["crl"].__setitem__("path", "../x")))
+    refusal("a further kept document that is missing", "preflight.file", ran(1, mut=lambda e: e["preflight"].__setitem__("policy-1", {"path": "evidence/none", "sha256": "0" * 64})))
     refusal("the attempts written as a mapping", "execution.attempt-count", ran(1, mut=lambda e: e.__setitem__("attempts", {"one": e["attempts"][0]})))
     refusal("a sending time that is no time", "execution.attempt", ran(1, mut=lambda e: e["attempts"][0].__setitem__("sent", "soon")))
     refusal("an acceptance with no reply at all", "execution.order", ran(1, mut=lambda e: e.__setitem__("acceptance", {})))

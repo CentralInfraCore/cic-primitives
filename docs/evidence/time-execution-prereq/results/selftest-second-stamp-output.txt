@@ -11,6 +11,19 @@ state: no second_stamp block and no files: NOT_DECLARED                         
 refused: an unknown field in the block                                                                           OK 
 refused: a missing field in the block                                                                            OK 
 refused: the statement is not the owner's                                                                        OK 
+refused: the profile changed without being named anew                                                            OK 
+refused: no profile file                                                                                         OK 
+refused: the profile reference has a further field                                                               OK 
+refused: a profile that is not JSON                                                                              OK 
+refused: a profile that is a list                                                                                OK 
+refused: a profile without anchors                                                                               OK 
+refused: a profile of another authority                                                                          OK 
+refused: a profile of another endpoint                                                                           OK 
+refused: the ca anchor changed                                                                                   OK 
+refused: a ca anchor outside the repository                                                                      OK 
+refused: the tsa anchor changed                                                                                  OK 
+refused: a tsa anchor outside the repository                                                                     OK 
+refused: the profile changed and named anew after the GO                                                         OK 
 refused: independence claimed as shown                                                                           OK 
 refused: an authority the gate does not know                                                                     OK 
 refused: another endpoint                                                                                        OK 
@@ -100,6 +113,17 @@ refused: the GO's waived list written as a mapping                              
 refused: an empty execution file                                                                                 OK 
 refused: an execution record without its gate                                                                    OK 
 refused: execution format 2                                                                                      OK 
+refused: no record of what the authority served                                                                  OK 
+refused: the served documents are a list                                                                         OK 
+refused: the served documents are a list of the right names                                                      OK 
+refused: no served ca kept                                                                                       OK 
+refused: the kept ca has another digest                                                                          OK 
+refused: no served tsa kept                                                                                      OK 
+refused: the kept tsa has another digest                                                                         OK 
+refused: no served crl kept                                                                                      OK 
+refused: the kept crl has another digest                                                                         OK 
+refused: a kept document outside the repository                                                                  OK 
+refused: a further kept document that is missing                                                                 OK 
 refused: the attempts written as a mapping                                                                       OK 
 refused: a sending time that is no time                                                                          OK 
 refused: an acceptance with no reply at all                                                                      OK 

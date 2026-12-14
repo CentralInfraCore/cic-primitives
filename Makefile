@@ -118,6 +118,10 @@ t3.mutate:
 	@echo "--- T3 second-stamp gate: mutation check ---"
 	@cd $(T3_DIR) && out=$$(mktemp) && python3 mutate_second_stamp.py > $$out; rc=$$?; cat $$out; test $$rc -eq 0 && diff results/mutate-second-stamp-output.txt $$out
 
+t3.mutate.sender:
+	@echo "--- T3 sender and offline check: mutation check ---"
+	@cd $(T3_DIR)/../time-second-stamp && out=$$(mktemp) && python3 mutate_second_sender.py > $$out; rc=$$?; cat $$out; test $$rc -eq 0 && diff results/mutate-second-sender-output.txt $$out
+
 # What CI runs. Everything a gate can decide without Vault credentials.
 gate.local: validate.local test.local provenance t3.local
 

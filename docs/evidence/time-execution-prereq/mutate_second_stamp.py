@@ -1,12 +1,12 @@
 """Mutation check of the second-stamp decision logic: every mutant of second_stamp.py, and of the block of check_t3_readiness.py that wires it in, runs selftest_second_stamp.py on a copy of docs/. A mutant is KILLED when the
 self-test does not report 'all as expected'. Operators: a need() guard made true, and/or swapped, an operand dropped, a comparison inverted, a `not` removed, a returned state changed, a True/False/int constant changed.
 Usage: mutate_second_stamp.py [--jobs N]. Exit: 0 every mutant killed, 1 survivors, 2 the unmutated control failed."""
-import ast, concurrent.futures, copy, os, shutil, subprocess, sys, tempfile
+import ast, concurrent.futures, contextlib, copy, os, shutil, signal, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 REL = os.path.relpath(HERE, ROOT)
-STATES = ["NOT_DECLARED", "PREPARED_FOR_OWNER_GO", "GO_RECORDED", "ATTEMPTED", "RESPONSE_RECORDED", "VERIFICATION_FAILED", "VERIFIED", "ACCEPTED", "INVALID"]
+STATES = ["NOT_DECLARED", "PREPARED_FOR_OWNER_GO", "GO_RECORDED", "ATTEMPTED", "RESPONSE_RECORDED", "FAILED_CHECK_RECORDED", "PASSED_CHECK_RECORDED", "OWNER_ACCEPTANCE_RECORDED", "INVALID"]
 INVERSE = {ast.Eq: ast.NotEq, ast.NotEq: ast.Eq, ast.Is: ast.IsNot, ast.IsNot: ast.Is, ast.In: ast.NotIn, ast.NotIn: ast.In, ast.Lt: ast.GtE, ast.GtE: ast.Lt, ast.Gt: ast.LtE, ast.LtE: ast.Gt, ast.LtE: ast.Gt}
 
 
@@ -53,22 +53,60 @@ def variants(source, keep=lambda node: True):
         yield "line %d: %s" % (getattr(target, "lineno", 0), desc), ast.unparse(ast.fix_missing_locations(Swap().visit(t)))
 
 
-def run(files):
-    """the self-test on a copy of docs/ with the given files replaced; True when it passed"""
-    with tempfile.TemporaryDirectory() as d:
-        shutil.copytree(os.path.join(ROOT, "docs"), os.path.join(d, "docs"), ignore=shutil.ignore_patterns("__pycache__"))
+running = set()
+
+
+def kill(p):
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(p.pid, signal.SIGKILL)
+
+
+@contextlib.contextmanager
+def workspace():
+    """the one directory everything of this run lies in; it goes away at the end, also when the run is interrupted or terminated (not after SIGKILL)"""
+    def stop(*_):
+        for p in list(running):
+            kill(p)
+        sys.exit(2)
+
+    before = {s: signal.signal(s, stop) for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
+    with tempfile.TemporaryDirectory(prefix="cic-mutation-") as d:
+        try:
+            yield d
+        finally:
+            for p in list(running):
+                kill(p)
+            for s, handler in before.items():
+                signal.signal(s, handler)
+
+
+def run(files, root, rel=REL, selftest="selftest_second_stamp.py"):
+    """the self-test on a copy of docs/ (under root) with the given files replaced; True when it passed"""
+    with tempfile.TemporaryDirectory(dir=root) as d:
+        shutil.copytree(os.path.join(ROOT, "docs"), os.path.join(d, "docs"), ignore=shutil.ignore_patterns("__pycache__", "preflight"))
         for name, text in files.items():
-            with open(os.path.join(d, REL, name), "w", encoding="utf-8") as f:
+            with open(os.path.join(d, rel, name), "w", encoding="utf-8") as f:
                 f.write(text)
-        scratch = os.path.join(d, "tmp")                      # a killed self-test cannot clean up: its temporary trees go with this directory
+        scratch, home = os.path.join(d, "tmp"), os.path.join(d, "home")   # a killed self-test cannot clean up: its trees go with this directory
         os.mkdir(scratch)
-        p = subprocess.Popen([sys.executable, "-u", os.path.join(d, REL, "selftest_second_stamp.py")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, TMPDIR=scratch))
+        os.mkdir(home)                                                    # no mutant writes into the real home
+        env = dict(os.environ, TMPDIR=scratch, HOME=home, XDG_STATE_HOME=os.path.join(home, "state"), PYTHONDONTWRITEBYTECODE="1")
+        p = subprocess.Popen([sys.executable, "-u", os.path.join(d, rel, selftest)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, start_new_session=True)
+        running.add(p)
         passed = False
-        for line in p.stdout:
-            if " FAIL " in line:                                  # one failed case kills the mutant: do not run the rest
-                p.kill(); break
-            passed = passed or line.startswith("self-test: all as expected")
-        return p.wait() == 0 and passed
+        try:
+            for line in p.stdout:
+                if " FAIL " in line:                                  # one failed case kills the mutant: do not run the rest
+                    break
+                passed = passed or line.startswith("self-test: all as expected")
+            else:
+                p.wait()
+        finally:
+            failed_early = p.poll() is None
+            kill(p)                                                   # with everything it started
+            p.wait()
+            running.discard(p)
+        return passed and not failed_early and p.returncode == 0
 
 
 def main():
@@ -79,12 +117,13 @@ def main():
     first = next(i for i, l in enumerate(lines, 1) if l.strip() == "import second_stamp")
     last = next(i for i, l in enumerate(lines, 1) if i > first and l.strip() == 'if "--first-stamp" in argv:') - 1
     control = {"second_stamp.py": ast.unparse(ast.parse(module)), "check_t3_readiness.py": ast.unparse(ast.parse(check))}
-    if not run(control):
-        print("CONTROL FAILED: the unmutated, re-printed sources do not pass"); return 2
     mutants = [("second_stamp.py", d, t) for d, t in variants(module)]
     mutants += [("check_t3_readiness.py", d, t) for d, t in variants(check, lambda n: first <= getattr(n, "lineno", 0) <= last)]
-    with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-        passed = list(pool.map(lambda m: run({m[0]: m[2]}), mutants))
+    with workspace() as root:
+        if not run(control, root):
+            print("CONTROL FAILED: the unmutated, re-printed sources do not pass"); return 2
+        with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+            passed = list(pool.map(lambda m: run({m[0]: m[2]}, root), mutants))
     survivors = [(f, d) for (f, d, _), ok in zip(mutants, passed) if ok]
     for f in ("second_stamp.py", "check_t3_readiness.py"):
         total = sum(1 for m in mutants if m[0] == f)

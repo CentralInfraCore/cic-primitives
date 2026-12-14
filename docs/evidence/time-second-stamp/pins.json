@@ -3,11 +3,15 @@
   "endpoint": "https://freetsa.org/tsr",
   "ca": {
     "url": "https://freetsa.org/files/cacert.pem",
-    "fingerprint": "A6:37:9E:7C:EC:C0:5F:AA:3C:BF:07:60:13:D7:45:E3:27:BB:BA:A3:8C:0B:9A:F2:24:69:D4:70:1D:18:AA:BC"
+    "fingerprint": "A6:37:9E:7C:EC:C0:5F:AA:3C:BF:07:60:13:D7:45:E3:27:BB:BA:A3:8C:0B:9A:F2:24:69:D4:70:1D:18:AA:BC",
+    "file": "docs/evidence/time-second-stamp/anchors/ca.pem",
+    "sha256": "2151b61137ffa86bf664691ba67e7da0b19f98c758e3d228d5d8ebf27e044438"
   },
   "tsa": {
     "url": "https://freetsa.org/files/tsa.crt",
-    "fingerprint": "32:E8:41:A9:5C:C1:16:41:01:FF:DE:41:29:8E:F2:FC:75:C1:C4:37:2E:F0:95:E8:8A:6B:BD:47:DF:B1:91:FC"
+    "fingerprint": "32:E8:41:A9:5C:C1:16:41:01:FF:DE:41:29:8E:F2:FC:75:C1:C4:37:2E:F0:95:E8:8A:6B:BD:47:DF:B1:91:FC",
+    "file": "docs/evidence/time-second-stamp/anchors/tsa.crt",
+    "sha256": "8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467"
   },
   "crl": {
     "url": "https://freetsa.org/crl/root_ca.crl"
@@ -21,5 +25,11 @@
       "url": "https://www.freetsa.org/freetsa_cps.pdf",
       "sha256": "50a2728c7d044479116acf50393ca9505698ebbf77f281a3a73e5c1414ca5a8c"
     }
-  ]
+  ],
+  "check": {
+    "signer": "the token's signer is the pinned TSA certificate",
+    "trust": "the pinned root only",
+    "strict_x509": false,
+    "skew_seconds": 300
+  }
 }

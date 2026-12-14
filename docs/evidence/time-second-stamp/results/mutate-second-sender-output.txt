@@ -1,0 +1,3 @@
+send_second_stamp.py: 94 mutants, 74 killed, 20 survived
+verify_second_stamp.py: 75 mutants, 67 killed, 8 survived
+accepted survivors: 28, unaccepted: 0

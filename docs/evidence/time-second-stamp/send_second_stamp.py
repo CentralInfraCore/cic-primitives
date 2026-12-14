@@ -3,7 +3,7 @@ Order: gate verdict, preflight (downloads and compares the authority's certifica
 THE CLAIM is keyed by the digest of the request bytes, so neither editing the GO nor deleting the execution record gives the right back. It is taken in two places, each by an atomic create: a file in the user's state
 directory and a Git ref of this repository. Either one refuses. TRUST BOUNDARY: one user on one machine and one repository; removing both, or sending from another machine or with another tool, is outside what this can prevent.
 Exit: 0 a token reply is recorded, 1 sent but no token (never repeat), 3 nothing was sent. --loopback URL (tests only) replaces the authority with a server on 127.0.0.1; no other host is accepted."""
-import datetime, hashlib, json, os, subprocess, sys, tempfile, urllib.error, urllib.parse, urllib.request
+import datetime, hashlib, http.client, json, os, subprocess, sys, tempfile, urllib.error, urllib.parse, urllib.request
 
 import yaml
 
@@ -16,6 +16,10 @@ import second_stamp as gate
 D = os.path.join(ROOT, "docs", "design", "time-evidence")
 RECORD, GO, EXECUTION = (os.path.join(D, n) for n in ("t3-execution-prerequisites.yaml", "t3-second-stamp-go.yaml", "t3-second-stamp-execution.yaml"))
 RESULTS = os.path.join(HERE, "results")
+PREFLIGHT_LIMIT = 8 * 1024 * 1024
+REPLY_LIMIT = 1024 * 1024
+# nothing but the CA file given on the command line is trusted: no system store, no SSL_CERT_DIR
+TRUST_ONLY = ("-no-CApath", "-no-CAstore")
 
 
 class Refused(Exception):
@@ -99,12 +103,29 @@ def rebase(url, loopback):
     return urllib.parse.urlunsplit((target.scheme, target.netloc, urllib.parse.urlsplit(url).path, "", ""))
 
 
+def complete(reply, limit):
+    """the whole body: (bytes, None), or (what arrived, why it is not the whole reply). Never a silently cut one."""
+    try:
+        data = reply.read(limit + 1)
+    except http.client.IncompleteRead as e:
+        return e.partial, "the reply ended before its declared length"
+    if len(data) > limit:
+        return data[:limit], "the reply is larger than %d bytes" % limit
+    declared = reply.headers.get("Content-Length")
+    if declared is not None and declared.strip() != str(len(data)):
+        return data, "the reply ended before its declared length"
+    return data, None
+
+
 def fetch(url, timeout):
     try:
         with opener().open(url, timeout=timeout) as reply:
-            return reply.read(8 * 1024 * 1024)
-    except OSError as e:
+            data, why = complete(reply, PREFLIGHT_LIMIT)
+    except (OSError, http.client.HTTPException) as e:
         raise Refused("preflight download failed (%s): %s" % (url, e))
+    if why:
+        raise Refused("preflight download failed (%s): %s" % (url, why))
+    return data
 
 
 def fingerprint(pem):
@@ -113,22 +134,33 @@ def fingerprint(pem):
 
 
 def preflight(pins, loopback, folder, timeout):
-    """what the authority serves today is what was pinned, and its certificate is not revoked"""
+    """download what the authority serves today into folder (the original bytes stay there, whatever the outcome), then require it to be what was pinned and the pinned certificate not to be revoked; returns {name: path}"""
+    kept = {}
+
+    def keep(name, data):
+        kept[name] = os.path.join(folder, name)
+        create(kept[name], data)
+
     for name in ("ca", "tsa"):
         served = fetch(rebase(pins[name]["url"], loopback), timeout)
-        with open(os.path.join(HERE, "anchors", name + (".pem" if name == "ca" else ".crt")), "rb") as f:
+        keep(name, served)
+        with open(os.path.join(ROOT, pins[name]["file"]), "rb") as f:
             local = f.read()
         if fingerprint(served) != pins[name]["fingerprint"] or fingerprint(local) != pins[name]["fingerprint"]:
             raise Refused("the %s certificate differs from the pinned one" % name)
-    for page in pins["policy"]:
-        if sha(fetch(rebase(page["url"], loopback), timeout)) != page["sha256"]:
+    for number, page in enumerate(pins["policy"], 1):
+        data = fetch(rebase(page["url"], loopback), timeout)
+        keep("policy-%d" % number, data)
+        if sha(data) != page["sha256"]:
             raise Refused("a policy document differs: %s" % page["url"])
-    crl = os.path.join(folder, "crl.pem")
     der = fetch(rebase(pins["crl"]["url"], loopback), timeout)
-    converted = subprocess.run(["openssl", "crl", "-inform", "DER", "-out", crl], input=der, capture_output=True, timeout=60)
-    anchors = os.path.join(HERE, "anchors")
-    if converted.returncode or subprocess.run(["openssl", "verify", "-purpose", "timestampsign", "-crl_check", "-CRLfile", crl, "-CAfile", os.path.join(anchors, "ca.pem"), os.path.join(anchors, "tsa.crt")], capture_output=True, timeout=60).returncode:
+    keep("crl-der", der)
+    kept["crl"] = os.path.join(folder, "crl")
+    converted = subprocess.run(["openssl", "crl", "-inform", "DER", "-out", kept["crl"]], input=der, capture_output=True, timeout=60)
+    if converted.returncode or subprocess.run(["openssl", "verify", *TRUST_ONLY, "-purpose", "timestampsign", "-crl_check", "-CRLfile", kept["crl"], "-CAfile", os.path.join(ROOT, pins["ca"]["file"]),
+                                               os.path.join(ROOT, pins["tsa"]["file"])], capture_output=True, timeout=60).returncode:
         raise Refused("the certificate does not verify against the fresh CRL")
+    return kept
 
 
 def may_send():
@@ -138,47 +170,68 @@ def may_send():
 
 
 def send(endpoint, request, timeout):
-    """exactly one POST: (status, body) of any HTTP reply, or (None, the transport error)"""
+    """exactly one POST: (status, body, None) for a whole HTTP reply, or (None, what arrived, why it is no reply)"""
     try:
-        with opener().open(urllib.request.Request(endpoint, data=request, method="POST", headers={"Content-Type": "application/timestamp-query"}), timeout=timeout) as reply:
-            return reply.status, reply.read(1024 * 1024)
-    except urllib.error.HTTPError as e:
-        return e.code, e.read(1024 * 1024)
+        try:
+            reply = opener().open(urllib.request.Request(endpoint, data=request, method="POST", headers={"Content-Type": "application/timestamp-query"}), timeout=timeout)
+        except urllib.error.HTTPError as e:
+            reply = e
+        with reply:
+            data, why = complete(reply, REPLY_LIMIT)
+            return (None, data, why) if why else (reply.getcode(), data, None)
     except Exception as e:  # after the claim every failure is an uncertain outcome, and it is recorded as one
-        return None, "%s: %s" % (type(e).__name__, e)
+        return None, b"", "%s: %s" % (type(e).__name__, e)
+
+
+def snapshot():
+    """everything the decision to send rests on, read once: {path: bytes}"""
+    block = gate.load(RECORD)["second_stamp"]
+    paths = [RECORD, GO, os.path.join(D, "t3-first-stamp-go.yaml")] + [os.path.join(ROOT, block[k]["path"]) for k in ("request", "manifest", "verification_profile")]
+    with open(os.path.join(ROOT, block["verification_profile"]["path"]), "rb") as f:
+        pins = json.loads(f.read())
+    paths += [os.path.join(ROOT, pins[n]["file"]) for n in ("ca", "tsa")]
+    seen = {}
+    for path in paths:
+        with open(path, "rb") as f:
+            seen[path] = f.read()
+    return block, pins, seen
 
 
 def run(loopback=None, timeout=90):
     may_send()
-    block = gate.load(RECORD)["second_stamp"]
-    with open(os.path.join(HERE, "pins.json"), encoding="utf-8") as f:
-        pins = json.load(f)
-    if pins["endpoint"] != block["endpoint"] or pins["authority"] != block["authority"]:
-        raise Refused("the pins are not those of the recorded authority")
-    with open(os.path.join(ROOT, block["request"]["path"]), "rb") as f:
-        request = f.read()
-    if sha(request) != block["request"]["sha256"]:
-        raise Refused("the request bytes differ from the recorded ones")
-    os.makedirs(RESULTS, exist_ok=True)
-    with tempfile.TemporaryDirectory() as folder:
-        preflight(pins, loopback, folder, timeout)
-        with open(os.path.join(folder, "crl.pem"), "rb") as f:
-            crl = f.read()
+    block, pins, approved = snapshot()
+    request = approved[os.path.join(ROOT, block["request"]["path"])]
     endpoint = rebase(block["endpoint"], loopback)
-    with open(GO, "rb") as f:
-        go_sha = sha(f.read())
+    folder = os.path.join(RESULTS, "preflight", "%s-%d" % (now().replace(":", ""), os.getpid()))
+    os.makedirs(folder)
+    kept = preflight(pins, loopback, folder, timeout)
+    # the gate again, on the same files as before: what is executed is what was approved
+    may_send()
+    if snapshot()[2] != approved:
+        raise Refused("the records changed during the preflight")
+    # a reply that could not be saved after sending would be lost: what is left of an earlier attempt stops this one first
+    for name in ("response.body", "response.incomplete"):
+        if os.path.lexists(os.path.join(RESULTS, name)):
+            raise Refused("%s is already there: an attempt was made" % name)
+    go_sha = sha(approved[GO])
     attempt = {"sent": now(), "request_sha256": block["request"]["sha256"]}
     claim(block["request"]["sha256"], json.dumps(dict(attempt, go_sha256=go_sha, pid=os.getpid()), sort_keys=True).encode("utf-8"))
-    record = {"execution_format": 1, "gate": "t3-second-stamp", "go_sha256": go_sha, "attempts": [attempt]}
+
+    def bound(path):
+        with open(path, "rb") as f:
+            return {"path": os.path.relpath(path, ROOT), "sha256": sha(f.read())}
+
+    record = {"execution_format": 1, "gate": "t3-second-stamp", "go_sha256": go_sha, "attempts": [attempt], "preflight": {name: bound(path) for name, path in kept.items()}}
     create(EXECUTION, yaml.safe_dump(record, sort_keys=False).encode("utf-8"))
-    replace(os.path.join(RESULTS, "crl.pem"), crl)
-    status, body = send(endpoint, request, timeout)
+    status, body, why = send(endpoint, request, timeout)
     received = now()
-    if status is None:
-        record["response"] = {"received": received, "transport_error": body}
+    if why:
+        if body:
+            create(os.path.join(RESULTS, "response.incomplete"), body)   # kept for diagnosis; no record calls it a reply
+        record["response"] = {"received": received, "transport_error": why}
     else:
-        replace(os.path.join(RESULTS, "response.body"), body)
-        record["response"] = {"received": received, "http_status": status, "body": {"path": os.path.relpath(os.path.join(RESULTS, "response.body"), ROOT), "sha256": sha(body)}}
+        create(os.path.join(RESULTS, "response.body"), body)
+        record["response"] = {"received": received, "http_status": status, "body": bound(os.path.join(RESULTS, "response.body"))}
     replace(EXECUTION, yaml.safe_dump(record, sort_keys=False).encode("utf-8"))
     return status
 
