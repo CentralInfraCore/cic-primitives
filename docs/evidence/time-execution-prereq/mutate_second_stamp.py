@@ -60,7 +60,9 @@ def run(files):
         for name, text in files.items():
             with open(os.path.join(d, REL, name), "w", encoding="utf-8") as f:
                 f.write(text)
-        p = subprocess.Popen([sys.executable, "-u", os.path.join(d, REL, "selftest_second_stamp.py")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        scratch = os.path.join(d, "tmp")                      # a killed self-test cannot clean up: its temporary trees go with this directory
+        os.mkdir(scratch)
+        p = subprocess.Popen([sys.executable, "-u", os.path.join(d, REL, "selftest_second_stamp.py")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, TMPDIR=scratch))
         passed = False
         for line in p.stdout:
             if " FAIL " in line:                                  # one failed case kills the mutant: do not run the rest

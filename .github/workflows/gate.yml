@@ -80,3 +80,22 @@ jobs:
           # The node-name grammar gate builds and runs the Go and the Rust reference runners (docs/evidence/node-name-v2-parity), on every run: both toolchains
           # are on the runner image; without them the check is a failure, never a skip.
           CIC_REQUIRE_NAME_RUNNERS: "1"
+
+  # The mutation evidence of the second-stamp record gate, reproduced on every run (docs/evidence/time-execution-prereq).
+  t3-mutation:
+    name: t3-mutation
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the pinned PyYAML
+        run: pip install "$(grep -E '^pyyaml==' requirements.txt)"
+
+      - name: Mutation check
+        run: make t3.mutate

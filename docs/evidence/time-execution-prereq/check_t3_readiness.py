@@ -371,6 +371,7 @@ def main(argv):
     if why:
         print("SECOND-FAIL %s" % why)
     print("T3 second time stamp: %s" % sstate)
+    print("second stamp scope: record validation only; no signature or certificate chain is verified by this check")
     if "--second-digest" in argv:
         print("second prepared_digest: %s" % sdigest)
         return 0 if sdigest else 1

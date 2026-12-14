@@ -4,9 +4,9 @@ state: sent, no reply recorded: ATTEMPTED, a second attempt refused             
 state: HTTP 500: RESPONSE_RECORDED, a repetition refused                                                         OK 
 state: transport error: RESPONSE_RECORDED                                                                        OK 
 state: a token, not verified yet: RESPONSE_RECORDED                                                              OK 
-state: verification failed: VERIFICATION_FAILED                                                                  OK 
-state: verification passed: VERIFIED, not yet accepted                                                           OK 
-state: the owner accepted the token: ACCEPTED, the full T3 still NOT_PREPARED                                    OK 
+state: a failed check recorded                                                                                   OK 
+state: a passed check recorded, not yet accepted                                                                 OK 
+state: the owner's acceptance recorded, the full T3 still NOT_PREPARED                                           OK 
 state: no second_stamp block and no files: NOT_DECLARED                                                          OK 
 refused: an unknown field in the block                                                                           OK 
 refused: a missing field in the block                                                                            OK 
@@ -108,10 +108,73 @@ refused: a verification of a transport error                                    
 refused: an acceptance without a date                                                                            OK 
 refused: an acceptance without a reference                                                                       OK 
 refused: an execution record without the block                                                                   OK 
+refused: the request file a symbolic link leading out                                                            OK 
+refused: the first token record a symbolic link leading out                                                      OK 
+refused: the manifest a symbolic link leading out, although the bytes match                                      OK 
+refused: a directory on the way is a symbolic link leading out                                                   OK 
+refused: an absolute request path                                                                                OK 
+refused: a request path with ..                                                                                  OK 
+refused: an absolute first_token_record path                                                                     OK 
+refused: a first_token_record path with ..                                                                       OK 
+refused: the GO record a symbolic link leading out                                                               OK 
+refused: the execution record a symbolic link leading out                                                        OK 
+state: a symbolic link that stays inside the root is followed                                                    OK 
+refused: the reply a symbolic link leading out                                                                   OK 
+refused: the verification log a symbolic link leading out                                                        OK 
+refused: the evidence of the authority's conditions a symbolic link leading out                                  OK 
+refused: the first stamp's GO a symbolic link leading out                                                        OK 
+refused: the record itself a symbolic link leading out                                                           OK 
+refused: a trailing byte after the request                                                                       OK 
+refused: an element after certReq                                                                                OK 
+refused: certReq absent                                                                                          OK 
+refused: certReq FALSE                                                                                           OK 
+refused: no nonce                                                                                                OK 
+refused: an empty nonce                                                                                          OK 
+refused: a negative nonce                                                                                        OK 
+refused: a nonce with a needless leading zero                                                                    OK 
+refused: version 2                                                                                               OK 
+refused: a policy the gate does not admit                                                                        OK 
+refused: a length not in its minimal form                                                                        OK 
+refused: a length longer than the bytes                                                                          OK 
+refused: an element inside the imprint after the digest                                                          OK 
+refused: a digest of another length                                                                              OK 
+der: a long form length is read                                                                                  OK 
+der: two length bytes are read                                                                                   OK 
+der: refused: a long form below 128                                                                              OK 
+der: refused: a leading zero length byte                                                                         OK 
+der: refused: an indefinite length                                                                               OK 
+der: refused: three length bytes                                                                                 OK 
+refused: a date in a form Python would also read (basic ISO)                                                     OK 
+refused: a time in a form Python would also read (one-digit day)                                                 OK 
+refused: a text to find that is a number                                                                         OK 
+der: refused: another tag than asked                                                                             OK 
+der: refused: one byte only                                                                                      OK 
+der: refused: fewer bytes than the length says                                                                   OK 
+der: refused: a long form that stops after its first byte                                                        OK 
+der: an empty element at the very end is read                                                                    OK 
+der: nonce zero is admitted                                                                                      OK 
+der: nonce two bytes without a leading zero is admitted                                                          OK 
+der: nonce a leading zero that is needed is admitted                                                             OK 
+der: nonce a leading zero before 0x7f is refused                                                                 OK 
+der: nonce two zero bytes is refused                                                                             OK 
+refused: a statement dated on a day that does not exist                                                          OK 
+refused: a GO dated on a day that does not exist                                                                 OK 
+refused: a GO older than the statement that asked for the gate                                                   OK 
+refused: a sending time on a day that does not exist                                                             OK 
+refused: sent before the GO                                                                                      OK 
+refused: a reply without its time                                                                                OK 
+refused: a reply time that is no time                                                                            OK 
+refused: a reply before the attempt                                                                              OK 
+refused: a check without its time                                                                                OK 
+refused: a check before the reply                                                                                OK 
+refused: an acceptance before the check                                                                          OK 
+refused: an alias in a record                                                                                    OK 
+refused: a key that is not a scalar                                                                              OK 
+refused: a GO older than the first stamp's GO                                                                    OK 
 defaults: without any argument the GO and the execution record of the repository are read                        OK 
 digest: --second-digest exits 0 with a digest of 64 hex characters                                               OK 
 digest: --second-digest without a block exits 1                                                                  OK 
-isolation: ACCEPTED, the plain run still exits 1 with NOT_PREPARED                                               OK 
+isolation: acceptance recorded, the plain run still exits 1 with NOT_PREPARED                                    OK 
 isolation: the second GO presented as the full GO is INVALID there                                               OK 
 isolation: the second GO presented as the first-stamp GO is INVALID there                                        OK 
 isolation: the second token offered as capture evidence of the full T3 is refused (phase.without-go)             OK 

@@ -11,6 +11,7 @@ D = os.path.join("docs", "design", "time-evidence")
 REC, FIRSTGO = os.path.join(D, "t3-execution-prerequisites.yaml"), os.path.join(D, "t3-first-stamp-go.yaml")
 INV = os.path.join("docs", "evidence", "time-expiry-inventory", "results", "inventory.json")
 bad = 0
+OUTSIDE = []
 PINNED = "2d96533f22d6ccd348bb8d5dda0a761f11a2cb889500ff08c12c00b6842f9b3e"
 
 
@@ -75,10 +76,10 @@ class Case:
         if upto >= 2:
             token = b"fixture token " + bytes.fromhex(b["manifest"]["sha256"]) if body is None else body
             self.write("evidence/reply.bin", token)
-            e["response"] = {"http_status": status, "body": {"path": "evidence/reply.bin", "sha256": sha(token)}}
+            e["response"] = {"received": "2026-12-15T10:00:05Z", "http_status": status, "body": {"path": "evidence/reply.bin", "sha256": sha(token)}}
         if upto >= 3:
             self.write("evidence/verify.log", log)
-            e["verification"] = {"result": result, "log": {"path": "evidence/verify.log", "sha256": sha(log)}}
+            e["verification"] = {"checked": "2026-12-15T10:05:00Z", "result": result, "log": {"path": "evidence/verify.log", "sha256": sha(log)}}
         if upto >= 4:
             e["acceptance"] = {"stated_by": "owner", "date": "2026-12-15", "reference": "fixture"}
         if mut:
@@ -128,11 +129,11 @@ def main():
     state_case("a valid GO: GO_RECORDED, the only state that permits sending", "GO_RECORDED", go, may_send=True)
     state_case("sent, no reply recorded: ATTEMPTED, a second attempt refused", "ATTEMPTED", ran(1))
     state_case("HTTP 500: RESPONSE_RECORDED, a repetition refused", "RESPONSE_RECORDED", ran(2, status=500, body=b"error"))
-    state_case("transport error: RESPONSE_RECORDED", "RESPONSE_RECORDED", ran(1, mut=lambda e: e.__setitem__("response", {"transport_error": "curl 28"})))
+    state_case("transport error: RESPONSE_RECORDED", "RESPONSE_RECORDED", ran(1, mut=lambda e: e.__setitem__("response", {"received": "2026-12-15T10:01:30Z", "transport_error": "curl 28"})))
     state_case("a token, not verified yet: RESPONSE_RECORDED", "RESPONSE_RECORDED", ran(2))
-    state_case("verification failed: VERIFICATION_FAILED", "VERIFICATION_FAILED", ran(3, result="failed", log=b"Verification: FAILED\n"))
-    state_case("verification passed: VERIFIED, not yet accepted", "VERIFIED", ran(3))
-    state_case("the owner accepted the token: ACCEPTED, the full T3 still NOT_PREPARED", "ACCEPTED", ran(4))
+    state_case("a failed check recorded", "FAILED_CHECK_RECORDED", ran(3, result="failed", log=b"Verification: FAILED\n"))
+    state_case("a passed check recorded, not yet accepted", "PASSED_CHECK_RECORDED", ran(3))
+    state_case("the owner's acceptance recorded, the full T3 still NOT_PREPARED", "OWNER_ACCEPTANCE_RECORDED", ran(4))
     def no_block(c):
         c.record(lambda r: r.pop("second_stamp"))
     state_case("no second_stamp block and no files: NOT_DECLARED", "NOT_DECLARED", no_block)
@@ -237,7 +238,7 @@ def main():
     refusal("the execution record of another gate", "execution.form", mut(1, lambda e: e.__setitem__("gate", "t3-first-stamp")))
     refusal("the execution record of another GO", "execution.other-go", mut(1, lambda e: e.__setitem__("go_sha256", "0" * 64)))
     refusal("the attempt sent another request", "execution.attempt", mut(1, lambda e: e["attempts"][0].__setitem__("request_sha256", "0" * 64)))
-    refusal("a verification without a reply", "execution.order", mut(1, lambda e: e.__setitem__("verification", {"result": "passed", "log": {}})))
+    refusal("a verification without a reply", "execution.order", mut(1, lambda e: e.__setitem__("verification", {"checked": "2026-12-15T10:05:00Z", "result": "passed", "log": {}})))
     refusal("an acceptance without a verification", "execution.order", mut(2, lambda e: e.__setitem__("acceptance", {})))
     refusal("a reply with both a status and a transport error", "response.form", mut(2, lambda e: e["response"].__setitem__("transport_error", "x")))
     refusal("the reply bytes changed", "response.digest", mut(2, lambda e: e["response"]["body"].__setitem__("sha256", "0" * 64)))
@@ -268,7 +269,7 @@ def main():
         c.record(lambda r: r["second_stamp"]["manifest"].__setitem__("path", c.path(r["second_stamp"]["manifest"]["path"])))
     refusal("an absolute manifest path, even inside the root", "manifest.path", absolute)
     refusal("a manifest file that does not exist", "manifest.file", blk(lambda b: b["manifest"].__setitem__("path", "evidence/none")))
-    refusal("a first token record that does not exist", "first.token-record", blk(lambda b: b["first_token_record"].__setitem__("path", "evidence/none")))
+    refusal("a first token record that does not exist", "first.token-record.file", blk(lambda b: b["first_token_record"].__setitem__("path", "evidence/none")))
     refusal("an empty text to find in the token record", "first.token-record", blk(lambda b: b["first_token_record"].__setitem__("must_contain", " ")))
     refusal("a request that does not start as a sequence", "request.form", request_as(lambda d: b"\x31" + d[1:]))
     refusal("a request with another digest algorithm", "request.form", request_as(lambda d: d[:17] + b"\x02" + d[18:]))
@@ -289,16 +290,141 @@ def main():
     refusal("the attempts written as a mapping", "execution.attempt-count", ran(1, mut=lambda e: e.__setitem__("attempts", {"one": e["attempts"][0]})))
     refusal("a sending time that is no time", "execution.attempt", ran(1, mut=lambda e: e["attempts"][0].__setitem__("sent", "soon")))
     refusal("an acceptance with no reply at all", "execution.order", ran(1, mut=lambda e: e.__setitem__("acceptance", {})))
-    refusal("a reply that is a list", "response.form", ran(2, mut=lambda e: e.__setitem__("response", ["transport_error"])))
+    refusal("a reply that is a list", "response.form", ran(2, mut=lambda e: e.__setitem__("response", ["received", "transport_error"])))
     refusal("an HTTP status written as a string", "response.form", ran(2, status="200"))
     for label, value in (("empty", " "), ("a number", 28)):
-        refusal("a transport error that is %s" % label, "response.form", ran(1, mut=lambda e, value=value: e.__setitem__("response", {"transport_error": value})))
-    refusal("a verification of a transport error", "verification.without-token", ran(1, mut=lambda e: e.update(response={"transport_error": "curl 28"}, verification={"result": "failed", "log": {}})))
+        refusal("a transport error that is %s" % label, "response.form", ran(1, mut=lambda e, value=value: e.__setitem__("response", {"received": "2026-12-15T10:01:30Z", "transport_error": value})))
+    refusal("a verification of a transport error", "verification.without-token", ran(1, mut=lambda e: e.update(response={"received": "2026-12-15T10:01:30Z", "transport_error": "curl 28"}, verification={"checked": "2026-12-15T10:05:00Z", "result": "failed", "log": {}})))
     for field in ("date", "reference"):
         refusal("an acceptance without a %s" % field, "acceptance.form", ran(4, mut=lambda e, field=field: e["acceptance"].__setitem__(field, "")))
     def exec_without_block(c):
         c.give_go(); c.execute(1); os.remove(c.go_path); no_block(c)
     refusal("an execution record without the block", "block.missing", exec_without_block)
+
+    # ---- paths: nothing a record names, and no record, may resolve outside the root
+    def linked(rel, label_target=None):
+        def setup(c):
+            out = tempfile.NamedTemporaryFile(delete=False); out.write(c.read(rel)); out.close(); OUTSIDE.append(out.name)
+            os.remove(c.path(rel)); os.symlink(out.name, c.path(rel))
+        return setup
+    manifest_rel = "docs/evidence/time-manifest/results/DRYRUN-manifest.txt"
+    def point(field, value):
+        return lambda c: c.record(lambda r: r["second_stamp"][field].__setitem__("path", value))
+    refusal("the request file a symbolic link leading out", "request.outside", linked("docs/evidence/time-second-stamp/request.tsq"))
+    refusal("the first token record a symbolic link leading out", "first.token-record.outside", linked("docs/design/time-evidence/t3-first-stamp-record-2026-12-11.md"))
+    def linked_copy(c):
+        c.write("evidence/m.txt", c.read(manifest_rel)); linked("evidence/m.txt")(c); point("manifest", "evidence/m.txt")(c)
+    refusal("the manifest a symbolic link leading out, although the bytes match", "manifest.outside", linked_copy)
+    def linked_dir(c):
+        out = tempfile.mkdtemp(); OUTSIDE.append(out)
+        with open(os.path.join(out, "m.txt"), "wb") as f:
+            f.write(c.read(manifest_rel))
+        os.symlink(out, c.path("linked")); point("manifest", "linked/m.txt")(c)
+    refusal("a directory on the way is a symbolic link leading out", "manifest.outside", linked_dir)
+    for field, label in (("request", "request"), ("first_token_record", "first.token-record")):
+        refusal("an absolute %s path" % field, label + ".path", lambda c, field=field: point(field, c.path(c.block()[field]["path"]))(c))
+        refusal("a %s path with .." % field, label + ".path", point(field, "docs/../docs/x"))
+    def linked_go(c):
+        c.give_go(); out = tempfile.NamedTemporaryFile(delete=False); out.close(); OUTSIDE.append(out.name)
+        shutil.copy(c.go_path, out.name); os.remove(c.go_path); os.symlink(out.name, c.go_path)
+    refusal("the GO record a symbolic link leading out", "go.outside", linked_go)
+    def linked_execution(c):
+        ran(1)(c); out = tempfile.NamedTemporaryFile(delete=False); out.close(); OUTSIDE.append(out.name)
+        shutil.copy(c.exec_path, out.name); os.remove(c.exec_path); os.symlink(out.name, c.exec_path)
+    refusal("the execution record a symbolic link leading out", "execution.outside", linked_execution)
+    def inner_link(c):
+        os.rename(c.path("docs/evidence/time-second-stamp/request.tsq"), c.path("evidence.tsq")); os.symlink(c.path("evidence.tsq"), c.path("docs/evidence/time-second-stamp/request.tsq"))
+    state_case("a symbolic link that stays inside the root is followed", "PREPARED_FOR_OWNER_GO", inner_link)
+    def reply_link(c):
+        ran(2)(c); linked("evidence/reply.bin")(c)
+    refusal("the reply a symbolic link leading out", "response.outside", reply_link)
+    def log_link(c):
+        ran(3)(c); linked("evidence/verify.log")(c)
+    refusal("the verification log a symbolic link leading out", "verification.log.outside", log_link)
+    def evidence_link(c):
+        linked("docs/evidence/time-tsa-research/results/check_tsa_research.txt")(c)
+    refusal("the evidence of the authority's conditions a symbolic link leading out", "authority.evidence.outside", evidence_link)
+
+    refusal("the first stamp's GO a symbolic link leading out", "first.go.outside", linked(FIRSTGO))
+    refusal("the record itself a symbolic link leading out", "record.outside", linked(REC))
+
+    # ---- the request as a whole DER structure (the recorded bytes are not changed: each case is a copy)
+    def seq(content):
+        return bytes([0x30, len(content)]) + content
+    def parts(d):
+        body = d[2:]
+        imprint_end = 3 + 2 + body[4]
+        return body[:3], body[3:imprint_end], body[imprint_end:-3], body[-3:]
+    def built(fn):
+        return request_as(lambda d: fn(*parts(d)))
+    refusal("a trailing byte after the request", "request.form", request_as(lambda d: d + b"\x00"))
+    refusal("an element after certReq", "request.form", built(lambda v, i, n, c: seq(v + i + n + c + b"\x05\x00")))
+    refusal("certReq absent", "request.form", built(lambda v, i, n, c: seq(v + i + n)))
+    refusal("certReq FALSE", "request.form", built(lambda v, i, n, c: seq(v + i + n + b"\x01\x01\x00")))
+    refusal("no nonce", "request.form", built(lambda v, i, n, c: seq(v + i + c)))
+    refusal("an empty nonce", "request.form", built(lambda v, i, n, c: seq(v + i + b"\x02\x00" + c)))
+    refusal("a negative nonce", "request.form", built(lambda v, i, n, c: seq(v + i + b"\x02\x01\x80" + c)))
+    refusal("a nonce with a needless leading zero", "request.form", built(lambda v, i, n, c: seq(v + i + b"\x02\x02\x00\x01" + c)))
+    refusal("version 2", "request.form", built(lambda v, i, n, c: seq(b"\x02\x01\x02" + i + n + c)))
+    refusal("a policy the gate does not admit", "request.form", built(lambda v, i, n, c: seq(v + i + b"\x06\x01\x2a" + n + c)))
+    refusal("a length not in its minimal form", "request.form", request_as(lambda d: b"\x30\x81" + d[1:]))
+    refusal("a length longer than the bytes", "request.form", request_as(lambda d: bytes([0x30, d[1] + 1]) + d[2:]))
+    refusal("an element inside the imprint after the digest", "request.form", built(lambda v, i, n, c: seq(v + seq(i[2:] + b"\x05\x00") + n + c)))
+    refusal("a digest of another length", "request.form", built(lambda v, i, n, c: seq(v + seq(i[2:17] + b"\x04\x1f" + i[19:-1]) + n + c)))
+    for label, data, want in (("a long form length is read", b"\x30\x81\x80" + b"\x00" * 128, 128), ("two length bytes are read", b"\x30\x82\x01\x00" + b"\x00" * 256, 256)):
+        report("der: " + label, len(second_stamp._tlv(data, 0, 0x30)[0]) == want)
+    for label, data in (("a long form below 128", b"\x30\x81\x7f" + b"\x00" * 127), ("a leading zero length byte", b"\x30\x82\x00\x80" + b"\x00" * 128), ("an indefinite length", b"\x30\x80\x00\x00"), ("three length bytes", b"\x30\x83\x01\x00\x00" + b"\x00" * 65536)):
+        try:
+            second_stamp._tlv(data, 0, 0x30); got = "accepted"
+        except second_stamp.Invalid as e:
+            got = str(e)
+        report("der: refused: " + label, got == "request.form", got)
+
+    # ---- the written forms, and the DER reader's edges
+    refusal("a date in a form Python would also read (basic ISO)", "go.form", go_with(date="20261215"))
+    refusal("a time in a form Python would also read (one-digit day)", "execution.attempt", ran(1, mut=lambda e: e["attempts"][0].__setitem__("sent", "2026-12-15T1:00:00Z")))
+    refusal("a text to find that is a number", "first.token-record", blk(lambda b: b["first_token_record"].__setitem__("must_contain", 7)))
+    def refused_der(label, data, tag=0x30):
+        try:
+            second_stamp._tlv(data, 0, tag); got = "accepted"
+        except Exception as e:
+            got = str(e)
+        report("der: refused: " + label, got == "request.form", got)
+    refused_der("another tag than asked", b"\x31\x00")
+    refused_der("one byte only", b"\x30")
+    refused_der("fewer bytes than the length says", b"\x30\x05\x00")
+    refused_der("a long form that stops after its first byte", b"\x30\x81")
+    report("der: an empty element at the very end is read", second_stamp._tlv(b"\x05\x00", 0, 0x05) == (b"", 2))
+    original = open(os.path.join(ROOT, "docs", "evidence", "time-second-stamp", "request.tsq"), "rb").read()
+    version, imprint, _, cert = parts(original)
+    for label, nonce, want in (("zero", b"\x00", True), ("two bytes without a leading zero", b"\x01\x02", True), ("a leading zero that is needed", b"\x00\x80", True),
+                               ("a leading zero before 0x7f", b"\x00\x7f", False), ("two zero bytes", b"\x00\x00", False)):
+        data = seq(version + imprint + bytes([0x02, len(nonce)]) + nonce + cert)
+        try:
+            got = second_stamp.request_digest(data) == imprint[-32:]
+        except second_stamp.Invalid:
+            got = False
+        report("der: nonce %s is %s" % (label, "admitted" if want else "refused"), got == want)
+
+    # ---- dates and times: real calendar values, in order
+    for label, needle, setup in (
+            ("a statement dated on a day that does not exist", "block.statement", blk(lambda b: b["statement"].__setitem__("date", "2026-12-32"))),
+            ("a GO dated on a day that does not exist", "go.form", go_with(date="2026-02-30")),
+            ("a GO older than the statement that asked for the gate", "go.before-its-grounds", go_with(date="2026-12-13")),
+            ("a sending time on a day that does not exist", "execution.attempt", ran(1, mut=lambda e: e["attempts"][0].__setitem__("sent", "2026-12-32T10:00:00Z"))),
+            ("sent before the GO", "execution.before-the-go", ran(1, mut=lambda e: e["attempts"][0].__setitem__("sent", "2026-12-14T23:59:59Z"))),
+            ("a reply without its time", "response.form", ran(2, mut=lambda e: e["response"].pop("received"))),
+            ("a reply time that is no time", "response.form", ran(2, mut=lambda e: e["response"].__setitem__("received", "2026-12-15T25:00:00Z"))),
+            ("a reply before the attempt", "response.before-the-attempt", ran(2, mut=lambda e: e["response"].__setitem__("received", "2026-12-15T09:59:59Z"))),
+            ("a check without its time", "verification.form", ran(3, mut=lambda e: e["verification"].pop("checked"))),
+            ("a check before the reply", "verification.before-the-reply", ran(3, mut=lambda e: e["verification"].__setitem__("checked", "2026-12-15T10:00:04Z"))),
+            ("an acceptance before the check", "acceptance.before-the-check", ran(4, mut=lambda e: e["acceptance"].__setitem__("date", "2026-12-14"))),
+            ("an alias in a record", "record.alias", lambda c: c.give_go(text=lambda g: yaml.safe_dump(g) + "x: &a 1\ny: *a\n")),
+            ("a key that is not a scalar", "record.key-form", lambda c: c.give_go(text=lambda g: yaml.safe_dump(g) + "? [a]\n: 1\n"))):
+        refusal(label, needle, setup)
+    def older_than_first(c):
+        c.record(lambda r: r["second_stamp"]["statement"].__setitem__("date", "2026-12-01")); c.give_go(mut=lambda g: g.__setitem__("date", "2026-12-10"))
+    refusal("a GO older than the first stamp's GO", "go.before-its-grounds", older_than_first)
 
     # ---- the default places of the records: the checker as it stands in a repository
     c = Case(); c.go_path, c.exec_path = c.path(os.path.join(D, "t3-second-stamp-go.yaml")), c.path(os.path.join(D, "t3-second-stamp-execution.yaml"))
@@ -316,7 +442,7 @@ def main():
     # ---- no state of the second stamp can move the other gates
     c = Case(); c.give_go(); c.execute(4)
     rc, o = c.run()
-    report("isolation: ACCEPTED, the plain run still exits 1 with NOT_PREPARED", rc == 1 and lines(o) == {"T3 first time stamp": "GO_RECORDED", "T3 time-stamping": "NOT_PREPARED", "T3 second time stamp": "ACCEPTED"}, "rc=%d %s" % (rc, lines(o)))
+    report("isolation: acceptance recorded, the plain run still exits 1 with NOT_PREPARED", rc == 1 and lines(o) == {"T3 first time stamp": "GO_RECORDED", "T3 time-stamping": "NOT_PREPARED", "T3 second time stamp": "OWNER_ACCEPTANCE_RECORDED"}, "rc=%d %s" % (rc, lines(o)))
     args = ["--record", c.path(REC), "--inventory", c.path(INV), "--root", c.root, "--first-go", c.path(FIRSTGO), "--second-go", c.go_path, "--second-execution", c.exec_path, "--go", c.go_path]
     r = subprocess.run([sys.executable, CHECK] + args, capture_output=True, text=True, timeout=120)
     report("isolation: the second GO presented as the full GO is INVALID there", r.returncode == 1 and lines(r.stdout).get("T3 time-stamping") == "INVALID" and "FAIL-EXPECT go." in r.stdout, str(lines(r.stdout)))
@@ -330,6 +456,8 @@ def main():
     rc, o = c.run()
     report("isolation: the second token offered as capture evidence of the full T3 is refused (phase.without-go)", rc == 1 and "FAIL-EXPECT phase.without-go" in o and lines(o).get("T3 time-stamping") == "INVALID" and "SECOND-FAIL base.invalid" in o, str(lines(o)))
     refusal("a base record that is INVALID", "base.invalid", lambda c: c.record(lambda r: r.__setitem__("prerequisites_format", 1)), others=False)
+    for p in OUTSIDE:
+        shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else os.remove(p)
     print("self-test: %s" % ("all as expected" if not bad else "%d problem(s)" % bad))
     return 1 if bad else 0
 

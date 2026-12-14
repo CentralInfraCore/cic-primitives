@@ -100,8 +100,24 @@ validate.local: grammar.local
 	@echo "--- Validating all schemas against the meta-schema ---"
 	@python3 tools/compiler.py validate
 
+# The T3 time-stamp record gates: both self-tests, the recorded outputs reproduced byte for byte, and the checksums. The
+# checker itself exits 1 while T3 is NOT_PREPARED; that exit is expected here and its output must equal the recorded one.
+T3_DIR := docs/evidence/time-execution-prereq
+
+t3.local:
+	@echo "--- T3 record gates: self-tests and recorded evidence ---"
+	@cd $(T3_DIR) && sha256sum -c --quiet SHA256SUMS
+	@cd $(T3_DIR) && out=$$(mktemp) && { python3 check_t3_readiness.py --doc ../../en/T3-EXECUTION-PREREQUISITES.md > $$out; test $$? -eq 1; } && diff results/check_t3_readiness.txt $$out
+	@cd $(T3_DIR) && out=$$(mktemp) && python3 selftest_t3_readiness.py > $$out && diff results/selftest-t3-readiness-output.txt $$out
+	@cd $(T3_DIR) && out=$$(mktemp) && python3 selftest_second_stamp.py > $$out && diff results/selftest-second-stamp-output.txt $$out
+
+# Slow (every mutant runs the self-test), so a CI job of its own. Fails on any survivor or a changed count.
+t3.mutate:
+	@echo "--- T3 second-stamp gate: mutation check ---"
+	@cd $(T3_DIR) && out=$$(mktemp) && python3 mutate_second_stamp.py > $$out; rc=$$?; cat $$out; test $$rc -eq 0 && diff results/mutate-second-stamp-output.txt $$out
+
 # What CI runs. Everything a gate can decide without Vault credentials.
-gate.local: validate.local test.local provenance
+gate.local: validate.local test.local provenance t3.local
 
 pledge:
 	@echo "--- Developer commitment: validity + createdBy signed by Vault ---"
