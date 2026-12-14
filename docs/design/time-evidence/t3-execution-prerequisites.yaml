@@ -172,3 +172,18 @@ first_stamp:
   - {id: C-SP-2, decision: Q2, phase: pre, kind: condition, text: "Stamper: the published chain verifies strictly (there is no revocation channel)", status: verified, verified_on: "2026-12-11", evidence: {path: docs/evidence/time-tsa-research/results/check_tsa_research.txt, must_contain: "C-SP-2 supported"}}
   - {id: C-SP-4, decision: Q2, phase: pre, kind: condition, text: "Stamper: the terms of use and the permission to use it", status: verified, verified_on: "2026-12-11", evidence: {path: docs/evidence/time-tsa-research/results/check_tsa_research.txt, must_contain: "C-SP-4 supported"}}
   - {id: C-SP-5, decision: Q2, phase: pre, kind: condition, text: "Stamper: the owner accepts the self-published anchor (research C-SP-3 stays open), the missing revocation channel and the public record of the issued stamps", status: verified, verified_on: "2026-12-11", evidence: {path: docs/design/time-evidence/t3-owner-statements-2026-12-11.md, must_contain: "A Q2-A2 módosítást és a C-SP-5 dokumentált bizalmi korlátait elfogadom."}}
+
+# The SECOND time stamp (2026-12-14, S11): a one-request exception with its own gate, t3-second-stamp. It changes no condition above and nothing of the first stamp. No GO is recorded by this block.
+second_stamp:
+  statement:
+    kind: owner_statement
+    date: "2026-12-14"
+    reference: "docs/design/time-evidence/t3-owner-statements-2026-12-14.md (S11)"
+    authenticity: "a transcribed statement: NOT signed and not verifiable by this repository; the check verifies its FORM only"
+  authority: FreeTSA
+  endpoint: "https://freetsa.org/tsr"
+  manifest: {path: docs/evidence/time-manifest/results/DRYRUN-manifest.txt, sha256: "e8b457e62d9411fec5846215ffa91e2ea5ea5bbd7fd3540932d6180314592045"}
+  request: {path: docs/evidence/time-second-stamp/request.tsq, sha256: "9a2a038890c4dad52c33a585a2407bd2a9081abf6be23ec14c10c4708d22c817"}
+  first_token_record: {path: docs/design/time-evidence/t3-first-stamp-record-2026-12-11.md, must_contain: "9df7f0701857c8f931aff93dfbb6a7e7923e470c06f5e24d26c1df667261a8a0"}
+  waived: [C-Q2-3, C-Q2-4, C-Q2-5, C-Q2-6, C-Q2-7, C-Q6-1, C-Q6-2, C-Q6-5]
+  independence_shown: false
