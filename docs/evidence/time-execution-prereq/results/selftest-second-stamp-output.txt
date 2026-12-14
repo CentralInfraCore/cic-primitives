@@ -70,6 +70,9 @@ refused: the reply bytes changed                                                
 refused: an unknown verification result                                                                          OK 
 refused: a verified token on HTTP 500                                                                            OK 
 refused: a passed result whose log has no STAMP OK                                                               OK 
+refused: a log that names another request                                                                        OK 
+refused: a log that names another response                                                                       OK 
+refused: a log that names another manifest                                                                       OK 
 refused: a token over another digest                                                                             OK 
 refused: accepting a failed verification                                                                         OK 
 refused: an acceptance that is not the owner's                                                                   OK 

@@ -68,7 +68,7 @@ class Case:
         with open(self.go_path, "w", encoding="utf-8") as f:
             f.write(text(g) if text else yaml.safe_dump(g, sort_keys=False))
 
-    def execute(self, upto, mut=None, status=200, body=None, log=b"Verification: OK\nSTAMP OK\n", result="passed"):
+    def execute(self, upto, mut=None, status=200, body=None, log=None, result="passed", without=None):
         b = self.block()
         with open(self.go_path, "rb") as f:
             gsha = sha(f.read())
@@ -78,6 +78,10 @@ class Case:
             self.write("evidence/reply.bin", token)
             e["response"] = {"received": "2026-12-15T10:00:05Z", "http_status": status, "body": {"path": "evidence/reply.bin", "sha256": sha(token)}}
         if upto >= 3:
+            if log is None:
+                token_sha = e["response"]["body"]["sha256"]
+                named = [("request", b["request"]["sha256"]), ("response", token_sha), ("manifest", b["manifest"]["sha256"])]
+                log = "".join("%s_sha256: %s\n" % (n, "0" * 64 if n == without else v) for n, v in named).encode() + b"STAMP OK\n"
             self.write("evidence/verify.log", log)
             e["verification"] = {"checked": "2026-12-15T10:05:00Z", "result": result, "log": {"path": "evidence/verify.log", "sha256": sha(log)}}
         if upto >= 4:
@@ -245,6 +249,8 @@ def main():
     refusal("an unknown verification result", "verification.form", ran(3, result="passed-with-remarks"))
     refusal("a verified token on HTTP 500", "verification.without-token", ran(3, status=500))
     refusal("a passed result whose log has no STAMP OK", "verification.log-says-otherwise", ran(3, log=b"Verification: FAILED\n"))
+    for name in ("request", "response", "manifest"):
+        refusal("a log that names another %s" % name, "verification.log-of-something-else", ran(3, without=name))
     refusal("a token over another digest", "verification.token-other-digest", ran(3, body=b"a token over something else"))
     refusal("accepting a failed verification", "acceptance.of-a-failure", ran(4, result="failed"))
     refusal("an acceptance that is not the owner's", "acceptance.form", mut(4, lambda e: e["acceptance"].__setitem__("stated_by", "reviewer")))

@@ -1,0 +1,43 @@
+no GO: refused, no request, no claim                                                                             OK 
+a loopback that is not 127.0.0.1: refused                                                                        OK 
+an unknown argument: refused                                                                                     OK 
+preflight: a served root that differs: refused, nothing consumed                                                 OK 
+preflight: a served TSA certificate that differs: refused, nothing consumed                                      OK 
+preflight: a changed policy page: refused, nothing consumed                                                      OK 
+preflight: a CRL of another authority: refused, nothing consumed                                                 OK 
+the right survived the refused preflights: sent once, a token                                                    OK 
+the bytes received are exactly the recorded request                                                              OK 
+the claim is in both places, the gate says RESPONSE_RECORDED                                                     OK 
+a second run: refused, no second request                                                                         OK 
+offline check without --record: passed, records nothing                                                          OK 
+offline check recorded: PASSED_CHECK_RECORDED                                                                    OK 
+a recorded check is not overwritten                                                                              OK 
+another endpoint in the pins: refused, nothing consumed                                                          OK 
+another authority in the pins: refused, nothing consumed                                                         OK 
+a local anchor that differs while the served one is right: refused                                               OK 
+a loopback that is not plain http: refused by the sender itself                                                  OK 
+the claim cannot be written to the repository: nothing is sent, the right counts as used                         OK 
+without XDG_STATE_HOME the claim lies under the home directory, readable by its owner only                       OK 
+offline check: a reply to another request over the same digest (nonce): failed                                   OK 
+offline check: a token over another digest: failed                                                               OK 
+offline check: a token of another authority: failed                                                              OK 
+offline check: bytes that are no token: failed                                                                   OK 
+offline check: a token made outside the attempt's time: failed                                                   OK 
+offline check: a signer on the CRL: failed                                                                       OK 
+offline check: another root in the anchors: failed                                                               OK 
+offline check: the recorded response digest differs: failed                                                      OK 
+offline check: the request file changed after the attempt: failed                                                OK 
+offline check: the manifest file changed after the attempt: failed                                               OK 
+offline check before any attempt: nothing to check                                                               OK 
+HTTP 500: one request, recorded, never repeated                                                                  OK 
+a redirect: one request, recorded, never repeated                                                                OK 
+a dropped connection: one request, recorded, never repeated                                                      OK 
+a timeout: one request, recorded, never repeated                                                                 OK 
+the sender killed while the request is out: ATTEMPTED, no second request                                         OK 
+eight senders at once: exactly one request, seven refusals                                                       OK 
+the execution record deleted: the gate allows, the claim refuses                                                 OK 
+the GO edited as well: still refused                                                                             OK 
+the claim file deleted too: the Git ref refuses                                                                  OK 
+the ref deleted, the claim file there: the file refuses                                                          OK 
+OUTSIDE the trust boundary, both places and the record removed: it sends again (documented)                      OK 
+self-test: all as expected

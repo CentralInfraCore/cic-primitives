@@ -110,6 +110,8 @@ t3.local:
 	@cd $(T3_DIR) && out=$$(mktemp) && { python3 check_t3_readiness.py --doc ../../en/T3-EXECUTION-PREREQUISITES.md > $$out; test $$? -eq 1; } && diff results/check_t3_readiness.txt $$out
 	@cd $(T3_DIR) && out=$$(mktemp) && python3 selftest_t3_readiness.py > $$out && diff results/selftest-t3-readiness-output.txt $$out
 	@cd $(T3_DIR) && out=$$(mktemp) && python3 selftest_second_stamp.py > $$out && diff results/selftest-second-stamp-output.txt $$out
+	@cd $(T3_DIR)/../time-second-stamp && sha256sum -c --quiet SHA256SUMS
+	@cd $(T3_DIR)/../time-second-stamp && out=$$(mktemp) && python3 selftest_second_sender.py > $$out && diff results/selftest-second-sender-output.txt $$out
 
 # Slow (every mutant runs the self-test), so a CI job of its own. Fails on any survivor or a changed count.
 t3.mutate:
