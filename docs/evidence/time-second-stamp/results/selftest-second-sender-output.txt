@@ -16,6 +16,12 @@ the claim says which request, GO, commit and mode took the right                
 the claim is in both places, the gate says RESPONSE_RECORDED                                                     OK 
 a second run: refused, no second request                                                                         OK 
 offline check without --record: passed, records nothing                                                          OK 
+offline check: the log names the approved commit and openssl                                                     OK 
+offline check: without -I: refused, nothing recorded                                                             OK 
+offline check: a redirecting variable: refused, nothing recorded                                                 OK 
+offline check: the program differs from the approved commit: refused, nothing recorded                           OK 
+offline check: a file put beside the program: refused, nothing recorded                                          OK 
+offline check: a GO changed after the attempt: refused, nothing recorded                                         OK 
 offline check recorded: PASSED_CHECK_RECORDED                                                                    OK 
 a recorded check is not overwritten                                                                              OK 
 the profile edited after the GO: refused, nothing consumed                                                       OK 
@@ -45,9 +51,12 @@ a GO for another environment: refused                                           
 a GO without a full commit id: refused                                                                           OK 
 a GO superseding something else: refused                                                                         OK 
 leftovers of an earlier run and compiled caches do not stop a send                                               OK 
+the sender judges every file of the two directories: a changed text file stops it                                OK 
 code edited during the preflight: refused, nothing consumed                                                      OK 
 a file put beside the code during the preflight: refused, nothing consumed                                       OK 
 the live requests are refused in a test and only there (the guard alone, nothing sent)                           OK 
+the time window: both limits belong to it, a second outside does not, a fraction is cut                          OK 
+--timeout is what limits the wait for a silent authority                                                         OK 
 real run, clean: passes the local checks, stops at the first download, nothing consumed                          OK 
 real run without -I: refused                                                                                     OK 
 real run with PYTHONPATH set: refused                                                                            OK 
@@ -65,7 +74,8 @@ offline check: the same ca certificate in other bytes: failed                   
 offline check: another ca fingerprint in the profile: failed                                                     OK 
 offline check: the same tsa certificate in other bytes: failed                                                   OK 
 offline check: another tsa fingerprint in the profile: failed                                                    OK 
-offline check: another authority whose root the environment trusts: failed                                       OK 
+offline check: another authority whose root the environment trusts: refused before openssl                       OK 
+offline check: a reply of another authority: failed                                                              OK 
 offline check: a token signed by another certificate of the SAME root than the pinned one: failed                OK 
 offline check: a reply to another request over the same digest (nonce): failed                                   OK 
 offline check: a token over another digest: failed                                                               OK 

@@ -87,6 +87,9 @@ class Case:
                 token_sha = e["response"]["body"]["sha256"]
                 named = [("request", b["request"]["sha256"]), ("response", token_sha), ("manifest", b["manifest"]["sha256"])]
                 log = "".join("%s_sha256: %s\n" % (n, "0" * 64 if n == without else v) for n, v in named).encode() + b"STAMP OK\n"
+                if without != "implementation":
+                    with open(self.go_path, encoding="utf-8") as f:
+                        log += ("implementation_commit: %s\n" % yaml.safe_load(f)["implementation_commit"]).encode()
             self.write("evidence/verify.log", log)
             e["verification"] = {"checked": "2026-12-15T10:05:00Z", "result": result, "log": {"path": "evidence/verify.log", "sha256": sha(log)}}
         if upto >= 4:
@@ -309,6 +312,7 @@ def main():
     refusal("a passed result whose log has no STAMP OK", "verification.log-says-otherwise", ran(3, log=b"Verification: FAILED\n"))
     for name in ("request", "response", "manifest"):
         refusal("a log that names another %s" % name, "verification.log-of-something-else", ran(3, without=name))
+    refusal("a log that names no approved implementation", "verification.log-of-another-implementation", ran(3, without="implementation"))
     refusal("a token over another digest", "verification.token-other-digest", ran(3, body=b"a token over something else"))
     refusal("accepting a failed verification", "acceptance.of-a-failure", ran(4, result="failed"))
     refusal("an acceptance that is not the owner's", "acceptance.form", mut(4, lambda e: e["acceptance"].__setitem__("stated_by", "reviewer")))

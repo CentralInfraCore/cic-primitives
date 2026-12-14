@@ -271,6 +271,7 @@ def _execution(path, go_path, root, block, given):
     # the log names what it was made from: a log of another request, reply or manifest does not serve
     for name, value in (("request", block["request"]["sha256"]), ("response", r["body"]["sha256"]), ("manifest", block["manifest"]["sha256"])):
         need("%s_sha256: %s" % (name, value) in lines, "verification.log-of-something-else")
+    need("implementation_commit: %s" % load(go_path)["implementation_commit"] in lines, "verification.log-of-another-implementation")
     need(bytes.fromhex(block["manifest"]["sha256"]) in body, "verification.token-other-digest")     # NOT a signature check: the gate validates records only
     if "acceptance" not in e:
         return "PASSED_CHECK_RECORDED"

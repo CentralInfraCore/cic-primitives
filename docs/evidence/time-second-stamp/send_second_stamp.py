@@ -118,21 +118,23 @@ def claim(request_sha, note, directory):
 def clean_environment():
     """outside --loopback: isolated mode and no variable that changes what is loaded, trusted or contacted"""
     if not sys.flags.isolated:
-        raise Refused("run it as: python3 -I send_second_stamp.py")
+        raise Refused("run it as: python3 -I %s" % os.path.basename(sys.argv[0]))
     present = sorted(n for n in REDIRECTING if os.environ.get(n))
     if present:
         raise Refused("the environment is not clean: %s" % ", ".join(present))
 
 
-def reviewed_code(commit):
-    """the programs in this checkout are those of the commit the GO names; nothing was put beside them"""
+def reviewed_code(commit, programs_only=False):
+    """the programs in this checkout are those of the commit the GO names; nothing was put beside them. programs_only: a changed data file is not judged here (the offline check compares those by digest)"""
     if git("merge-base", "--is-ancestor", commit, "HEAD").returncode:
         raise Refused("the commit the GO names is not part of this checkout")
-    if git("diff", "--quiet", commit, "--", *CODE_DIRS).returncode:
+    paths = [d + "/*.py" for d in CODE_DIRS] if programs_only else list(CODE_DIRS)
+    if git("diff", "--quiet", commit, "--", *paths).returncode:
         raise Refused("the code differs from the commit the GO names")
     status = git("status", "--porcelain", "--untracked-files=all", "--ignored", "--", *CODE_DIRS)
     # results/ holds what a run downloads and receives: data, nothing imports from there
-    extra = [line[3:] for line in status.stdout.decode().splitlines() if "__pycache__" not in line and not line[3:].startswith(CODE_DIRS[0] + "/results/")]
+    # changed files are git diff's job; this looks only for files that are NOT of the commit (untracked, ignored)
+    extra = [line[3:] for line in status.stdout.decode().splitlines() if line[:2] in ("??", "!!") and "__pycache__" not in line and not line[3:].startswith(CODE_DIRS[0] + "/results/")]
     if status.returncode or extra:
         raise Refused("there are files beside the reviewed code: %s" % ", ".join(extra[:3]))
 

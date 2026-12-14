@@ -300,8 +300,8 @@ class Case:
     def start(self):
         return subprocess.Popen([sys.executable, self.path(os.path.join(SENDER, "send_second_stamp.py")), "--loopback", self.server.url], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.env)
 
-    def verify(self, *args):
-        return self.run(os.path.join(SENDER, "verify_second_stamp.py"), *args)
+    def verify(self, *args, flags=("-I",), **env):
+        return subprocess.run([sys.executable] + list(flags) + [self.path(os.path.join(SENDER, "verify_second_stamp.py"))] + list(args), capture_output=True, text=True, env=dict(self.env, **env), timeout=120)
 
     def state(self):
         o = self.run(CHECK).stdout
@@ -376,6 +376,34 @@ def main():
     report("a second run: refused, no second request", r.returncode == 3 and len(c.server.posts) == 1, r.stdout)
     r = c.verify()
     report("offline check without --record: passed, records nothing", r.returncode == 0 and "STAMP OK" in r.stdout and "verification" not in c.execution(), r.stdout)
+    r = c.verify()
+    report("offline check: the log names the approved commit and openssl", "implementation_commit: %s\n" % c.commit in r.stdout and "\nopenssl: OpenSSL " in r.stdout, r.stdout)
+    def refused(label, needle, **how):
+        r = c.verify("--record", **how)
+        report("offline check: %s: refused, nothing recorded" % label, r.returncode == 3 and needle in r.stdout and "verification" not in c.execution(), r.stdout + r.stderr)
+
+    refused("without -I", "python3 -I", flags=())
+    refused("a redirecting variable", "not clean", OPENSSL_CONF="/dev/null")
+    program = c.path(os.path.join(SENDER, "verify_second_stamp.py"))
+    with open(program, "rb") as f:
+        original = f.read()
+    with open(program, "ab") as f:
+        f.write(b"# changed\n")
+    refused("the program differs from the approved commit", "differs from the commit")
+    with open(program, "wb") as f:
+        f.write(original)
+    planted = c.path(os.path.join(SENDER, "planted.py"))
+    open(planted, "w").close()
+    refused("a file put beside the program", "files beside")
+    os.remove(planted)
+    go = c.path(os.path.join(D, "t3-second-stamp-go.yaml"))
+    with open(go, "rb") as f:
+        given = f.read()
+    with open(go, "ab") as f:
+        f.write(b"# changed\n")
+    refused("a GO changed after the attempt", "not the one the attempt")
+    with open(go, "wb") as f:
+        f.write(given)
     r = c.verify("--record")
     report("offline check recorded: PASSED_CHECK_RECORDED", r.returncode == 0 and c.state() == "PASSED_CHECK_RECORDED", r.stdout + c.state())
     r = c.verify("--record")
@@ -526,6 +554,12 @@ def main():
     r = c.send()
     report("leftovers of an earlier run and compiled caches do not stop a send", r.returncode == 0 and len(c.server.posts) == 1, r.stdout + r.stderr)
     c.close()
+    c = Case(authority)
+    with open(c.path(os.path.join(SENDER, "README.md")), "a") as f:
+        f.write("changed\n")
+    r = c.send()
+    report("the sender judges every file of the two directories: a changed text file stops it", r.returncode == 3 and "differs from the commit" in r.stdout and not c.server.posts and not c.claim_file(), r.stdout + r.stderr)
+    c.close()
     for label, rel, expect in (("code edited during the preflight", os.path.join(SENDER, "verify_second_stamp.py"), "differs from the commit"), ("a file put beside the code during the preflight", os.path.join(SENDER, "yaml.py"), "files beside")):
         c = Case(authority)
         c.server.hold_crl = True
@@ -541,6 +575,18 @@ def main():
     c = Case(authority)
     r = subprocess.run([sys.executable, "-c", probe, c.path(SENDER)], capture_output=True, text=True, env=c.env, timeout=60)
     report("the live requests are refused in a test and only there (the guard alone, nothing sent)", r.stdout.split() == ["passes", "passes", "passes", "refused", "refused"], r.stdout + r.stderr)
+    c.close()
+
+    probe = "import datetime as d, sys\nsys.path.insert(0, sys.argv[1])\nimport verify_second_stamp as v\nsent, received, skew, one = d.datetime(2026, 12, 15, 10, 0, 0), d.datetime(2026, 12, 15, 10, 0, 5), d.timedelta(seconds=300), d.timedelta(seconds=1)\nfor t in (sent - skew - one, sent - skew, received + skew, received + skew + one / 2, received + skew + one):\n    print(v.within(t, sent, received, skew))\n"
+    c = Case(authority)
+    r = subprocess.run([sys.executable, "-c", probe, c.path(SENDER)], capture_output=True, text=True, env=c.env, timeout=60)
+    report("the time window: both limits belong to it, a second outside does not, a fraction is cut", r.stdout.split() == ["False", "True", "True", "True", "False"], r.stdout + r.stderr)
+    c.close()
+    c = Case(authority)
+    c.server.mode = "hang"
+    began = time.monotonic()
+    r = c.send("--timeout", "3")
+    report("--timeout is what limits the wait for a silent authority", r.returncode == 1 and time.monotonic() - began < 45 and "transport_error" in c.execution()["response"], r.stdout + r.stderr)
     c.close()
 
     # ---- what a real run demands. Inside the sandbox nothing can be reached: a run that passes every local check stops at the first download
@@ -622,8 +668,13 @@ def main():
 
     def trusted_elsewhere(c):
         put_reply(c, other.reply(c.request))
-        c.env["SSL_CERT_FILE"], c.env["SSL_CERT_DIR"] = os.path.join(other.folder, "ca.pem"), other.folder
-    tampered("another authority whose root the environment trusts", "the signer chains to the pinned root", trusted_elsewhere)
+    c = Case(authority)
+    c.send()
+    trusted_elsewhere(c)
+    r = c.verify(SSL_CERT_FILE=os.path.join(other.folder, "ca.pem"), SSL_CERT_DIR=other.folder)
+    report("offline check: another authority whose root the environment trusts: refused before openssl", r.returncode == 3 and "not clean" in r.stdout and "STAMP OK" not in r.stdout, r.stdout)
+    c.close()
+    tampered("a reply of another authority", "the signer chains to the pinned root", trusted_elsewhere)
     tampered("a token signed by another certificate of the SAME root than the pinned one", "the signer is the pinned certificate", lambda c: put_reply(c, authority.reply(c.request, "tsa2.cnf")))
     manifest_sha = sha(open(os.path.join(ROOT, "docs", "evidence", "time-manifest", "results", "DRYRUN-manifest.txt"), "rb").read())
     tampered("a reply to another request over the same digest (nonce)", "the token answers this request", lambda c: put_reply(c, authority.reply(other_query(manifest_sha))))

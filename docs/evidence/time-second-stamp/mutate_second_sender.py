@@ -8,6 +8,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "time-execution-prereq"))
 import mutate_second_stamp as shared
 
 FILES = ("send_second_stamp.py", "verify_second_stamp.py")
+# equivalent: no observable difference; redundant: another check refuses the same cases; message: only text or the kind of error differs;
+# format: only the layout of a written file; bound: a limit moves by one unit - NOT equivalent, accepted knowingly
+CLASSES = ("equivalent", "redundant", "message", "format", "bound")
 
 
 def main():
@@ -29,7 +32,7 @@ def main():
     survivors = [mutants[i] for i in alive]
     unaccepted, used = [], set()
     for name, kind, line, number, _ in survivors:
-        hit = [i for i, a in enumerate(accepted) if a["file"] == name and a["kind"] == kind and a["line"] in line]
+        hit = [i for i, a in enumerate(accepted) if a.get("class") in CLASSES and a["file"] == name and a["kind"] == kind and a["line"] in line]
         used.update(hit)
         if not hit:
             unaccepted.append("%s line %d: %s | %s" % (name, number, kind, line))
@@ -38,6 +41,8 @@ def main():
         alive = sum(1 for m in survivors if m[0] == name)
         print("%s: %d mutants, %d killed, %d survived" % (name, total, total - alive, alive))
     print("accepted survivors: %d, unaccepted: %d" % (len(survivors) - len(unaccepted), len(unaccepted)))
+    by = [accepted[next(i for i, a in enumerate(accepted) if a.get("class") in CLASSES and a["file"] == m[0] and a["kind"] == m[1] and a["line"] in m[2])]["class"] for m in survivors if any(a.get("class") in CLASSES and a["file"] == m[0] and a["kind"] == m[1] and a["line"] in m[2] for a in accepted)]
+    print("accepted by class: %s" % ", ".join("%s %d" % (c, by.count(c)) for c in CLASSES))
     for line in unaccepted:
         print("SURVIVED " + line)
     for i, a in enumerate(accepted):

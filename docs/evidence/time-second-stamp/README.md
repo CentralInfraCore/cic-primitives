@@ -9,10 +9,12 @@
 | `pins.json`, `anchors/` | the verification profile the record names by digest |
 | `request-2.tsq` | the request to be sent: new nonce, the same manifest |
 | `request.tsq` | request 1 (sent on 2026-12-11): kept, **never sent again** |
-| `selftest_second_sender.py`, `results/selftest-second-sender-output.txt` | 101 cases against a simulated authority with its own test CA and synthetic requests |
-| `mutate_second_sender.py`, `mutants-accepted.json`, `results/mutate-second-sender-output.txt` | mutation check of the two programs; a survivor not listed with its reason fails it |
+| `selftest_second_sender.py`, `results/selftest-second-sender-output.txt` | 111 cases against a simulated authority with its own test CA and synthetic requests |
+| `mutate_second_sender.py`, `mutants-accepted.json`, `results/mutate-second-sender-output.txt` | mutation check of the two programs: 204 mutants, 174 killed, 30 accepted one by one (equivalent 3, redundant 6, message 6, format 4, **bound 11**: a limit moved by one unit, NOT equivalent); a survivor not listed with class and reason fails it |
 
-Run, after the GO only, from a clean checkout: `python3 -I send_second_stamp.py`, then `python3 verify_second_stamp.py --record`.
+Run, after the GO only, from a clean checkout: `python3 -I send_second_stamp.py`, then `python3 -I verify_second_stamp.py --record`.
+
+**The offline check is bound to the implementation too:** it runs only as `python3 -I` with no redirecting variable, requires the GO of the attempt unchanged (by digest), the programs of the commit that GO names and no file beside them, before and after the check; the log names the commit and the `openssl` version, and the gate accepts a passed check only with that commit line.
 
 ## The isolation of the tests
 
@@ -26,6 +28,7 @@ The claim is keyed by the digest of the request bytes and is taken by an exclusi
 
 * A failure after the claim leaves the right used, even if nothing reached the authority. If the process dies while the request is out, the reply is lost.
 * The code check compares the checkout with a commit; it does not protect against a changed interpreter, `openssl` or `git`, or a compiled cache planted in `__pycache__`.
+* The offline check is bound to the GO commit: a fault found in it after the request cannot be fixed under the same GO. The recorded inputs stay, what to do then is the owner's decision.
 * The real-mode checks are tested up to the first download; inside the sandbox nothing further can be reached.
 * The gate validates records; it does not run the offline check.
 * The simulated authority is not FreeTSA: on 2026-12-11 the real one answered every request, its own published example included, with HTTP 500.

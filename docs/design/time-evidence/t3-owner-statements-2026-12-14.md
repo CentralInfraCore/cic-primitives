@@ -78,3 +78,11 @@ Earlier the same day the owner passed in a narrowed GO for one request, with the
 > A HTTP 500 nem bizonyítja a szolgáltatói feldolgozás elmaradását.
 >
 > Az új GO-tervezet egyetlen további, külön engedélyezendő kísérletre vonatkozhat, nem a teljes történeti folyamat első vagy egyetlen kísérletére.
+
+## Provenance-megjegyzés az S12-höz és az S13-hoz (a munkamenet jegyzete, 2026-12-14; nem tulajdonosi nyilatkozat)
+
+* **Hogyan érkezett:** mindkét szöveget a tulajdonos illesztette be a munkamenetbe.
+* **Ki fogalmazta:** a beillesztett független review szerint ezek eredetileg a review döntési javaslatai, nem a tulajdonos saját szövegei.
+* **Elfogadás:** a tulajdonos külön, saját szavaival történő megerősítése e jegyzet időpontjáig **nincs rögzítve**. A beillesztés ténye a fenti; hogy ez elfogadás-e, a tulajdonos döntése.
+* **Publikáció:** az S12, az S13 és az incidens-összefoglaló nyilvánosságra hozatalára **kifejezett engedély nem volt**. A publikus repóba a `2c4507b` commit pusholásával kerültek; ezt a munkamenet végezte, előzetes kérdés nélkül. Utólagos jóváhagyás nincs és nem is kerül ide visszadátumozva.
+* A dokumentumok nem lettek törölve, a Git-történet nem lett átírva.

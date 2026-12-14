@@ -1,11 +1,12 @@
 """The OFFLINE cryptographic check of the second time stamp, and its record. It runs openssl on the recorded reply: the token answers THIS request (imprint and nonce), its imprint is the manifest's digest, the certificate that
-ACTUALLY signed it is the pinned one, chains to the pinned root (and to nothing else) and is not on the CRL captured with the attempt, and the token's time lies within the attempt. It binds the log to the request, the reply, the manifest, the certificates and the CRL by their digests.
+ACTUALLY signed it is the pinned one, chains to the pinned root (and to nothing else) and is not on the CRL captured with the attempt, and the token's time lies within the attempt. It runs only as `python3 -I`, with the programs of the commit the GO of the attempt names, and writes that commit into the log. It binds the log to the request, the reply, the manifest, the certificates and the CRL by their digests.
 FreeTSA's root has no critical basicConstraints, so -x509_strict is not used (amendment Q2-A1, bound to the two pinned certificates). No network. Exit: 0 passed, 1 failed, 3 nothing to check.
 --record appends the verification block to the execution record (once)."""
 import datetime, json, os, subprocess, sys, tempfile
 
 import yaml
 
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))  # under -I the directory of the script is not on the path
 import send_second_stamp as s
 
 def openssl(*args):
@@ -24,9 +25,20 @@ def signer_of(token, certificates, work, at):
         return f.read()
 
 
+def within(moment, sent, received, skew):
+    """the token's time, cut to whole seconds, lies within the attempt widened by the allowed skew on both sides"""
+    return sent - skew <= moment.replace(microsecond=0) <= received + skew
+
+
 def check():
     """(passed, log lines)"""
+    s.clean_environment()
     e = s.gate.load(s.EXECUTION)
+    with open(s.GO, "rb") as f:
+        if s.sha(f.read()) != e.get("go_sha256"):
+            raise s.Refused("the GO is not the one the attempt was made under")
+    commit = s.gate.load(s.GO)["implementation_commit"]
+    s.reviewed_code(commit, programs_only=True)
     block = s.gate.load(s.RECORD)["second_stamp"]
     r = e.get("response") or {}
     if r.get("http_status") != 200:
@@ -42,6 +54,8 @@ def check():
             digests[name] = s.sha(f.read())
         lines.append("%s_sha256: %s" % (name, digests[name]))
     lines.append("profile_sha256: %s" % s.sha(profile_bytes))
+    lines.append("implementation_commit: %s" % commit)
+    lines.append("openssl: %s" % openssl("version").stdout.strip())
     failed = []
 
     def step(label, ok):
@@ -68,7 +82,7 @@ def check():
         sent = s.gate.moment(e["attempts"][0]["sent"], "sent")
         received = s.gate.moment(r["received"], "received")
         skew = datetime.timedelta(seconds=pins["check"]["skew_seconds"])
-        step("the token's time lies within the attempt", sent - skew <= moment.replace(microsecond=0) <= received + skew)
+        step("the token's time lies within the attempt", within(moment, sent, received, skew))
         at = str(int(moment.replace(tzinfo=datetime.timezone.utc).timestamp()))
         chain = ["-CAfile", files["ca"], "-untrusted", files["tsa"], "-attime", at]
         step("the token answers this request", openssl("ts", "-verify", "-queryfile", files["request"], "-in", files["response"], *chain).returncode == 0)
@@ -88,6 +102,7 @@ def check():
                 f.write(actual or b"")
             step("the signer is not revoked", one and openssl("verify", *s.TRUST_ONLY, "-purpose", "timestampsign", "-crl_check", "-CRLfile", files["crl"], "-CAfile", files["ca"], "-attime", at, signer).returncode == 0)
     lines.append("STAMP FAILED" if failed else "STAMP OK")
+    s.reviewed_code(commit, programs_only=True)  # again: the result is only of this implementation if it did not change meanwhile
     return not failed, lines
 
 

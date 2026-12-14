@@ -108,7 +108,7 @@ jobs:
         run: |
           t3=true
           if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && git cat-file -e "$BASE^{commit}" 2>/dev/null && files=$(git diff --name-only "$BASE...HEAD"); then
-            printf '%s\n' "$files" | grep -qE '^(docs/evidence/time-(execution-prereq|second-stamp|manifest|tsa-research)/|docs/design/time-evidence/|docs/(en|hu)/T3-|Makefile$|requirements\.txt$|\.github/workflows/gate\.yml$)' || t3=false
+            printf '%s\n' "$files" | grep -qE '^(docs/evidence/time-(execution-prereq|second-stamp|manifest|tsa-research|expiry-inventory)/|docs/design/time-evidence/|docs/(en|hu)/T3-|Makefile$|requirements\.txt$|\.github/workflows/gate\.yml$)' || t3=false
           fi
           echo "t3=$t3" | tee -a "$GITHUB_OUTPUT"
 
