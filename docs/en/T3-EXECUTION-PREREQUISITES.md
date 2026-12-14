@@ -117,3 +117,22 @@ Limits: the capture of a single token is not modelled (the capture conditions of
 **Clarified by the owner (S3, 2026-12-04):** the end state remains **three** copies in at least two independent failure domains, as decision Q6 of 2026-11-23 requires; the mention of two storage places in S1 did not lower that to two copies.
 
 **Amendment Q2-A2 (2026-12-11, `confirmed` the same day, S10).** Stamper as the reserve authority of the first stamp (conditions C-SP-1, C-SP-2, C-SP-4 from the research, C-SP-5 the owner's acceptance of the self-published anchor, the missing revocation channel and the public record of issued stamps, **open**). It counts only once confirmed; confirming it changes the prepared-state digest, so a GO for Stamper names the new one.
+
+## The second time stamp: a separate gate (2026-12-14, `t3-second-stamp`)
+
+**A one-request exception from the standing `NOT_PREPARED` refusal. It is not a step towards T3 by itself.** The owner's statement S11 (`t3-owner-statements-2026-12-14.md`) asked for the gate; it is not a GO to send anything. The logic is `docs/evidence/time-execution-prereq/second_stamp.py`; the record is the block `second_stamp` of the prerequisites file; the verdict line is `T3 second time stamp:`.
+
+| State | Meaning |
+|---|---|
+| `NOT_DECLARED` | no `second_stamp` block |
+| `PREPARED_FOR_OWNER_GO` | the block is valid; nothing may be sent |
+| `GO_RECORDED` | a valid `t3-second-stamp-go.yaml`; **the only state in which `--second-may-send` exits 0** |
+| `ATTEMPTED` | one attempt is recorded in `t3-second-stamp-execution.yaml`, no reply |
+| `RESPONSE_RECORDED` | the reply bytes (or the transport error) are recorded |
+| `VERIFICATION_FAILED` / `VERIFIED` | the offline verification log is recorded, digest-bound |
+| `ACCEPTED` | the owner accepted **this one token** |
+| `INVALID` | an unknown, missing, repeated or contradictory field, or anything unreadable (fail closed) |
+
+**Bindings.** One authority and endpoint (FreeTSA; another needs a change of the code), not the first stamp's; the manifest file must hash to the `manifest_sha256` of the first stamp's GO; the request file must ask for exactly that digest; `max_requests` is 1 and a second attempt is refused; the block and the GO must both write out **exactly** the open pre-execution conditions of the full T3; `independence_shown` can only be `false`. The GO binds a digest of the block, the authority's conditions and amendment, the first GO and the expected record set (`--second-digest`).
+
+**What it cannot do.** No state of it changes the full or the first-stamp verdict: its defects are `SECOND-FAIL` lines, its GO is refused by both other gates, and its token cannot serve as capture evidence (`phase.without-go`). **Limits.** The check reads records: it cannot prevent a request made outside it, it does not authenticate the owner, and it does not verify a signature (the offline verification script does; the check only requires its log to say `STAMP OK` and the reply to contain the digest). A refused attempt cannot be repeated under the same records; removing the execution record would hide it, and only the Git history shows that.

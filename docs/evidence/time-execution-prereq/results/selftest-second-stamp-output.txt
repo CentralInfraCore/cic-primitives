@@ -1,0 +1,119 @@
+state: the real record, no GO: PREPARED_FOR_OWNER_GO, sending refused                                            OK 
+state: a valid GO: GO_RECORDED, the only state that permits sending                                              OK 
+state: sent, no reply recorded: ATTEMPTED, a second attempt refused                                              OK 
+state: HTTP 500: RESPONSE_RECORDED, a repetition refused                                                         OK 
+state: transport error: RESPONSE_RECORDED                                                                        OK 
+state: a token, not verified yet: RESPONSE_RECORDED                                                              OK 
+state: verification failed: VERIFICATION_FAILED                                                                  OK 
+state: verification passed: VERIFIED, not yet accepted                                                           OK 
+state: the owner accepted the token: ACCEPTED, the full T3 still NOT_PREPARED                                    OK 
+state: no second_stamp block and no files: NOT_DECLARED                                                          OK 
+refused: an unknown field in the block                                                                           OK 
+refused: a missing field in the block                                                                            OK 
+refused: the statement is not the owner's                                                                        OK 
+refused: independence claimed as shown                                                                           OK 
+refused: an authority the gate does not know                                                                     OK 
+refused: another endpoint                                                                                        OK 
+refused: the authority's conditions are not all verified (the first stamp's own GO no longer binds)              OK 
+refused: the same authority as the first stamp                                                                   OK 
+refused: no first-stamp GO                                                                                       OK 
+refused: the recorded manifest modified by one byte                                                              OK 
+refused: a manifest modified by one byte under the recorded digest                                               OK 
+refused: another manifest, correctly hashed, than the first stamp's                                              OK 
+refused: a manifest path leaving the root                                                                        OK 
+refused: the first token record does not hold the token                                                          OK 
+refused: the request modified                                                                                    OK 
+refused: a request over another digest                                                                           OK 
+refused: bytes that are not a time-stamp request                                                                 OK 
+refused: a missing condition not written out                                                                     OK 
+refused: a condition written out that is not missing                                                             OK 
+refused: the block written twice (a contradiction a plain YAML load would hide)                                  OK 
+direct: a condition of the authority is open                                                                     OK 
+direct: the amendment the authority counts under is only proposed                                                OK 
+direct: a condition of the authority is gone                                                                     OK 
+direct: a first stamp that is only prepared                                                                      OK 
+direct: a base record that is invalid                                                                            OK 
+direct: the authority's verified conditions differ from the ones the GO bound                                    OK 
+direct: the amendment differs from the one the GO bound                                                          OK 
+direct: the expected set of open records differs from the one the GO bound                                       OK 
+refused: not approved                                                                                            OK 
+refused: approved written as a string                                                                            OK 
+refused: not stated by the owner                                                                                 OK 
+refused: the gate of the first stamp                                                                             OK 
+refused: an unknown field                                                                                        OK 
+refused: a missing field                                                                                         OK 
+refused: another prepared state                                                                                  OK 
+refused: the block changed after the GO                                                                          OK 
+refused: another authority in the GO                                                                             OK 
+refused: another endpoint in the GO                                                                              OK 
+refused: another manifest digest in the GO                                                                       OK 
+refused: another request digest in the GO                                                                        OK 
+refused: two requests                                                                                            OK 
+refused: max_requests written as true                                                                            OK 
+refused: the waived list differs                                                                                 OK 
+refused: the GO claims the full T3 is prepared                                                                   OK 
+refused: a repeated key in the GO                                                                                OK 
+refused: an empty GO file                                                                                        OK 
+refused: a GO file that is not YAML                                                                              OK 
+refused: a GO file without the block                                                                             OK 
+refused: execution recorded without a GO                                                                         OK 
+refused: a second attempt                                                                                        OK 
+refused: no attempt in the execution record                                                                      OK 
+refused: an unknown field in the execution record                                                                OK 
+refused: the execution record of another gate                                                                    OK 
+refused: the execution record of another GO                                                                      OK 
+refused: the attempt sent another request                                                                        OK 
+refused: a verification without a reply                                                                          OK 
+refused: an acceptance without a verification                                                                    OK 
+refused: a reply with both a status and a transport error                                                        OK 
+refused: the reply bytes changed                                                                                 OK 
+refused: an unknown verification result                                                                          OK 
+refused: a verified token on HTTP 500                                                                            OK 
+refused: a passed result whose log has no STAMP OK                                                               OK 
+refused: a token over another digest                                                                             OK 
+refused: accepting a failed verification                                                                         OK 
+refused: an acceptance that is not the owner's                                                                   OK 
+digest: the canonical form of the prepared state is pinned                                                       OK 
+refused: the statement without a date                                                                            OK 
+refused: the statement without a reference                                                                       OK 
+refused: the statement without a authenticity                                                                    OK 
+refused: an authority that is a list                                                                             OK 
+refused: the first stamp's authorities missing                                                                   OK 
+refused: the first stamp's authorities a string                                                                  OK 
+refused: the first stamp's authorities empty                                                                     OK 
+refused: a manifest path that is a number                                                                        OK 
+refused: an absolute manifest path, even inside the root                                                         OK 
+refused: a manifest file that does not exist                                                                     OK 
+refused: a first token record that does not exist                                                                OK 
+refused: an empty text to find in the token record                                                               OK 
+refused: a request that does not start as a sequence                                                             OK 
+refused: a request with another digest algorithm                                                                 OK 
+refused: the waived list written as a mapping                                                                    OK 
+refused: GO format 2                                                                                             OK 
+refused: a GO without a date                                                                                     OK 
+refused: a GO without a reference                                                                                OK 
+refused: a GO without a executor                                                                                 OK 
+refused: the GO's waived list written as a mapping                                                               OK 
+refused: an empty execution file                                                                                 OK 
+refused: an execution record without its gate                                                                    OK 
+refused: execution format 2                                                                                      OK 
+refused: the attempts written as a mapping                                                                       OK 
+refused: a sending time that is no time                                                                          OK 
+refused: an acceptance with no reply at all                                                                      OK 
+refused: a reply that is a list                                                                                  OK 
+refused: an HTTP status written as a string                                                                      OK 
+refused: a transport error that is empty                                                                         OK 
+refused: a transport error that is a number                                                                      OK 
+refused: a verification of a transport error                                                                     OK 
+refused: an acceptance without a date                                                                            OK 
+refused: an acceptance without a reference                                                                       OK 
+refused: an execution record without the block                                                                   OK 
+defaults: without any argument the GO and the execution record of the repository are read                        OK 
+digest: --second-digest exits 0 with a digest of 64 hex characters                                               OK 
+digest: --second-digest without a block exits 1                                                                  OK 
+isolation: ACCEPTED, the plain run still exits 1 with NOT_PREPARED                                               OK 
+isolation: the second GO presented as the full GO is INVALID there                                               OK 
+isolation: the second GO presented as the first-stamp GO is INVALID there                                        OK 
+isolation: the second token offered as capture evidence of the full T3 is refused (phase.without-go)             OK 
+refused: a base record that is INVALID                                                                           OK 
+self-test: all as expected

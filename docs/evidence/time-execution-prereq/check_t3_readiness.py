@@ -23,10 +23,14 @@ authority group (FIRST_AUTHORITIES: compatibility, chain and the permission to u
 (gate t3-first-stamp) bound to its own prepared state; the full GO does not stand for it nor the other way round. The capture of a single token is NOT modelled here. With --first-stamp the exit code follows this verdict.
 
 Exit: 0 for PREPARED_FOR_OWNER_GO or a later state, 1 for NOT_PREPARED or INVALID (FAIL-EXPECT lines name what is invalid; UNMET lines what is not yet met), 2 an unreadable input (never a result).
-Usage: check_t3_readiness.py [--record PATH] [--inventory PATH] [--root DIR] [--go PATH] [--first-go PATH] [--first-stamp] [--doc PATH] [--render]"""
+Usage: check_t3_readiness.py [--record PATH] [--inventory PATH] [--root DIR] [--go PATH] [--first-go PATH] [--first-stamp] [--doc PATH] [--render] [--second-go PATH] [--second-execution PATH] [--second-may-send] [--second-digest]
+
+THE SECOND TIME STAMP (2026-12-14, block `second_stamp`, second_stamp.py) is a one-request exception with its own gate (t3-second-stamp), records and verdict line `T3 second time stamp:`; its defects are SECOND-FAIL lines
+and change no other verdict. --second-may-send exits 0 only in GO_RECORDED (a valid GO and no recorded attempt); --second-digest prints the digest its GO must bind."""
 import hashlib, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 REC = os.path.join(ROOT, "docs", "design", "time-evidence", "t3-execution-prerequisites.yaml")
 GO = os.path.join(ROOT, "docs", "design", "time-evidence", "t3-execution-go.yaml")
@@ -39,6 +43,8 @@ FIRST_AUTHORITIES = {"DigiCert": ["C-Q2-1", "C-Q2-2", "C-Q2-3"], "GlobalSign": [
 AMENDED_AUTHORITIES = {"FreeTSA": "Q2-A1", "Stamper": "Q2-A2"}   # an authority the confirmed decision does not name counts only under a CONFIRMED amendment
 DECISIONS = ["Q1a", "Q1b", "Q2", "Q3", "Q6", "Q6a"]
 PHASES = ("pre", "capture", "preserve")
+SECONDGO = os.path.join("docs", "design", "time-evidence", "t3-second-stamp-go.yaml")
+SECONDEXEC = os.path.join("docs", "design", "time-evidence", "t3-second-stamp-execution.yaml")
 MARK = {"decisions": ("<!-- BEGIN DECISIONS TABLE -->", "<!-- END DECISIONS TABLE -->"), "conditions": ("<!-- BEGIN CONDITIONS TABLE -->", "<!-- END CONDITIONS TABLE -->")}
 invalid, unmet = [], []
 
@@ -357,6 +363,19 @@ def main(argv):
         print("FIRST-UNMET %s" % u)
     print("T3 first time stamp: %s" % fstate)
     print("T3 time-stamping: %s" % state)
+    import second_stamp
+    sstate, why, sdigest = second_stamp.evaluate({
+        "record_path": arg("--record", REC), "root": root, "go_path": arg("--second-go", os.path.join(root, SECONDGO)), "execution_path": arg("--second-execution", os.path.join(root, SECONDEXEC)),
+        "first_go_path": fgpath, "first_state": fstate, "base_invalid": bool(invalid), "full_state": state, "open_pre": [str(c.get("id")) for c in pre if c.get("status") != "verified"],
+        "authorities": FIRST_AUTHORITIES, "amended": AMENDED_AUTHORITIES, "inventory": inv})
+    if why:
+        print("SECOND-FAIL %s" % why)
+    print("T3 second time stamp: %s" % sstate)
+    if "--second-digest" in argv:
+        print("second prepared_digest: %s" % sdigest)
+        return 0 if sdigest else 1
+    if "--second-may-send" in argv:
+        return 0 if sstate == "GO_RECORDED" else 1
     if "--first-stamp" in argv:
         return 0 if fstate in ("PREPARED_FOR_OWNER_GO", "GO_RECORDED") else 1
     return 0 if state in ("PREPARED_FOR_OWNER_GO", "GO_RECORDED", "EVIDENCE_CAPTURED", "PRESERVATION_COMPLETE") else 1

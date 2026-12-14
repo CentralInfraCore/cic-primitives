@@ -17,3 +17,22 @@ A rekord `amendments` blokkja a tulajdonos S4 nyilatkozatát hordozza (`t3-owner
 ## Q2-A2 módosítás (2026-12-11, `confirmed`)
 
 A Stamper az első bélyeg tartalék szolgáltatója (C-SP-1, C-SP-2, C-SP-4 a kutatásból; **C-SP-5** (S10): a tulajdonos elfogadta a saját közlésű horgonyt, a visszavonási csatorna hiányát és a kiadott bélyegek nyilvános nyilvántartását). Csak megerősítés után számít; a megerősítés megváltoztatja az előkészítettségi digestet, ezért a Stamperre szóló GO az újat nevezi meg.
+
+## A második időbélyeg: külön kapu (2026-12-14, `t3-second-stamp`)
+
+**Egyetlen kérésre szóló kivétel a fennálló `NOT_PREPARED` tilalom alól. Önmagában nem lépés a T3 elfogadása felé.** A kaput a tulajdonos S11 nyilatkozata kérte (`t3-owner-statements-2026-12-14.md`); ez nem küldési GO. A logika: `docs/evidence/time-execution-prereq/second_stamp.py`; a rekord az előfeltétel-fájl `second_stamp` blokkja; a verdiktsor `T3 second time stamp:`.
+
+| Állapot | Jelentés |
+|---|---|
+| `NOT_DECLARED` | nincs `second_stamp` blokk |
+| `PREPARED_FOR_OWNER_GO` | a blokk érvényes; semmi nem küldhető |
+| `GO_RECORDED` | érvényes `t3-second-stamp-go.yaml`; **a `--second-may-send` csak ekkor lép ki 0-val** |
+| `ATTEMPTED` | egy kísérlet rögzítve a `t3-second-stamp-execution.yaml`-ban, válasz nélkül |
+| `RESPONSE_RECORDED` | a válasz bájtjai (vagy a szállítási hiba) rögzítve |
+| `VERIFICATION_FAILED` / `VERIFIED` | az offline ellenőrzés naplója digesthez kötve rögzítve |
+| `ACCEPTED` | a tulajdonos **ezt az egy tokent** elfogadta |
+| `INVALID` | ismeretlen, hiányzó, ismételt vagy ellentmondó mező, vagy bármi olvashatatlan (fail closed) |
+
+**Kötések.** Egy hatóság és végpont (FreeTSA; más csak kódmódosítással), nem az első bélyegé; a manifestfájl hashe az első bélyeg GO-jának `manifest_sha256` értéke; a kérésfájl pontosan ezt a digestet kéri; a `max_requests` 1, a második kísérlet elutasítva; a blokk és a GO **pontosan** a teljes T3 nyitott előfeltételeit sorolja fel; az `independence_shown` csak `false` lehet. A GO a blokk, a hatóság feltételei és módosítása, az első GO és a várt rekordhalmaz digestjét köti (`--second-digest`).
+
+**Amit nem tehet.** Egyetlen állapota sem változtatja a teljes vagy az első bélyeg verdiktjét: hibái `SECOND-FAIL` sorok, a GO-ját mindkét másik kapu elutasítja, a tokenje nem lehet `capture` evidencia (`phase.without-go`). **Korlátok.** Az ellenőrző rekordokat olvas: a rajta kívül elküldött kérést nem akadályozza meg, a tulajdonost nem hitelesíti, aláírást nem ellenőriz (azt az offline szkript teszi; az ellenőrző csak a napló `STAMP OK` sorát és a válaszban a digestet követeli meg). Az elutasított kísérlet ugyanazon rekordok alatt nem ismételhető; a végrehajtási rekord törlése elrejtené, ezt csak a Git-történet mutatja.

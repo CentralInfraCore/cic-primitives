@@ -1,0 +1,4 @@
+second_stamp.py: 227 mutants, 225 killed, 2 survived
+check_t3_readiness.py: 11 mutants, 11 killed, 0 survived
+SURVIVED second_stamp.py line 27: bool flipped
+SURVIVED second_stamp.py line 28: bool flipped
