@@ -6,7 +6,7 @@ import ast, concurrent.futures, copy, os, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 REL = os.path.relpath(HERE, ROOT)
-STATES = ["NOT_DECLARED", "PREPARED_FOR_OWNER_GO", "GO_RECORDED", "ATTEMPTED", "RESPONSE_RECORDED", "VERIFICATION_FAILED", "VERIFIED", "ACCEPTED", "INVALID"]
+STATES = ["NOT_DECLARED", "PREPARED_FOR_OWNER_GO", "GO_RECORDED", "ATTEMPTED", "RESPONSE_RECORDED", "FAILED_CHECK_RECORDED", "PASSED_CHECK_RECORDED", "OWNER_ACCEPTANCE_RECORDED", "INVALID"]
 INVERSE = {ast.Eq: ast.NotEq, ast.NotEq: ast.Eq, ast.Is: ast.IsNot, ast.IsNot: ast.Is, ast.In: ast.NotIn, ast.NotIn: ast.In, ast.Lt: ast.GtE, ast.GtE: ast.Lt, ast.Gt: ast.LtE, ast.LtE: ast.Gt, ast.LtE: ast.Gt}
 
 
@@ -71,10 +71,20 @@ def run(files):
         return p.wait() == 0 and passed
 
 
+def unlisted_states(source):
+    """states the module returns that STATES does not know: no state-change mutant would be made for them"""
+    values = [n.value for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Return) and n.value is not None]
+    values = [v.elts[0] if isinstance(v, ast.Tuple) and v.elts else v for v in values]                              # state(...) returns (state, defect, digest)
+    returned = {v.value for v in values if isinstance(v, ast.Constant) and isinstance(v.value, str)}
+    return sorted(returned - set(STATES))
+
+
 def main():
     jobs = int(sys.argv[sys.argv.index("--jobs") + 1]) if "--jobs" in sys.argv else (os.cpu_count() or 2)
     module = open(os.path.join(HERE, "second_stamp.py"), encoding="utf-8").read()
     check = open(os.path.join(HERE, "check_t3_readiness.py"), encoding="utf-8").read()
+    if unlisted_states(module):
+        print("CONTROL FAILED: states without a state-change mutant: %s" % ", ".join(unlisted_states(module))); return 2
     lines = check.splitlines()
     first = next(i for i, l in enumerate(lines, 1) if l.strip() == "import second_stamp")
     last = next(i for i, l in enumerate(lines, 1) if i > first and l.strip() == 'if "--first-stamp" in argv:') - 1
