@@ -1,0 +1,112 @@
+--- old(2026-12-10 snapshot)
++++ new(2026-12-15)
+@@ -3,0 +4 @@
++Last updated: 15 December 2026
+@@ -47,0 +49,101 @@
++Time Source and Accuracy
++Timestamps issued by FreeTSA have a declared accuracy of
++±500 ms
++with respect to UTC. This value is included in the signed
++accuracy
++field of every timestamp token (RFC 3161).
++The
++genTime
++field is encoded with millisecond resolution. Sub-millisecond digits are truncated, not rounded, which adds less than 1 ms to the error. Ordering is not asserted (
++ordering
++= false): two timestamps can be reliably ordered only if their
++genTime
++values differ by more than the sum of their accuracies (1 s).
++Timestamps issued before 14 December 2026 do not include the
++accuracy
++field and encode
++genTime
++with one-second resolution (truncated). No accuracy bound was documented for those timestamps, and none should be inferred from them.
++The server clock is synchronised by NTP, using the median of the valid sources among the following servers:
++time-a-wwv.nist.gov
++(NIST, traceable to UTC(NIST))
++time-b-wwv.nist.gov
++(NIST, traceable to UTC(NIST))
++time-a-g.nist.gov
++(NIST, traceable to UTC(NIST))
++time.cloudflare.com
++(Cloudflare)
++Clock synchronisation is checked automatically every 5 minutes. If a loss of synchronisation is detected, or the measured clock offset exceeds an internal threshold of 100 ms, the timestamping service is automatically suspended until synchronisation is restored, so that no timestamps are issued outside the declared accuracy. Under normal conditions, such an interruption should not exceed 15 minutes.
++Each suspension and resumption is recorded in the server’s system logs together with its cause. These events are not currently reported publicly.
++FreeTSA is an independent, non-qualified service. It is not subject to any third-party audit or formal conformity assessment.
++8.
++Timestamp Policy and Signing Certificate
++Timestamp tokens carry the policy OID
++1.2.3.4.1
++by default. Requests may also ask for
++1.2.3.4.5.6
++or
++1.2.3.4.5.7
++, which are accepted as well. These are OpenSSL default values; they do not identify registered policies. Whatever OID is requested, the applicable terms are those described in this document and in the FreeTSA CPS (
++freetsa_cps.html
++), in the versions currently published.
++The TSA signing certificate has the following profile:
++Key:
++ECDSA P-384.
++Issuer and signature:
++FreeTSA Root CA,
++sha512WithRSAEncryption
++.
++Validity:
++15 February 2026 to 2 February 2040.
++Extended Key Usage:
++id-kp-timeStamping
++(critical).
++Key Usage:
++digitalSignature
++,
++nonRepudiation
++.
++Certificate policy:
++1.3.5.8
++(internal identifier).
++Timestamp tokens are signed using SHA-512. Since 15 December 2026, they include the
++SigningCertificateV2
++attribute with an
++ESSCertIDv2
++(SHA-256) identifying the signer certificate, as per RFC 5816. Tokens issued earlier use the original
++SigningCertificate
++attribute (
++ESSCertID
++, SHA-1).
++9.
++Certificate Fingerprints and Revocation
++The SHA-256 values published on the FreeTSA website are digests of the certificate files as distributed (
++tsa.crt
++and
++cacert.pem
++, both PEM, hashed byte for byte). They are not the standard certificate fingerprints, which are computed over the DER encoding. They are shown as lowercase hexadecimal without separators and can be checked with
++sha256sum <file>
++.
++For reference, the standard SHA-256 fingerprints (DER) are:
++TSA signing certificate
++(
++tsa.crt
++):
++32:E8:41:A9:5C:C1:16:41:01:FF:DE:41:29:8E:F2:FC:75:C1:C4:37:2E:F0:95:E8:8A:6B:BD:47:DF:B1:91:FC
++FreeTSA Root CA
++(
++cacert.pem
++):
++A6:37:9E:7C:EC:C0:5F:AA:3C:BF:07:60:13:D7:45:E3:27:BB:BA:A3:8C:0B:9A:F2:24:69:D4:70:1D:18:AA:BC
++Revocation status is available in two ways:
++OCSP (recommended):
++http://www.freetsa.org:2560
++, as indicated in the Authority Information Access extension of the TSA certificate, which also points to the issuing CA certificate (
++cacert.pem
++).
++CRL:
++http://www.freetsa.org/crl/root_ca.crl
++, issued by the FreeTSA Root CA and covering all certificates issued by that CA, including the TSA signing certificate. The CRL has a validity period of one year and is normally reissued before it expires. As it is not updated frequently, OCSP should be preferred for current revocation status.
++Previous TSA signing certificates remain published on the FreeTSA website for the verification of timestamps issued with them. For long-term offline verification, users are advised to store the relevant certificates and an OCSP response (or a copy of the CRL) together with each timestamp token.
++10.
+@@ -52 +154 @@
+-8.
++11.
+@@ -56 +158 @@
+-9.
++12.

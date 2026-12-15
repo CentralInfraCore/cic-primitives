@@ -1,0 +1,15 @@
+7890c11764bfd43b10ffca2d1fc0ecc06389cb64b49476c15fc8e4791838e942  ./policy-page/freetsa.html.2026-12-10-internet-archive.html
+210253a608fb707594370db9e5031575a2ecaf007c16e7254c64331eda864762  ./policy-page/freetsa.html.2026-12-15.html
+f22d0e054b1f57e944208594a0ba7818603d219e41dda4fb9dd35356626ecea6  ./policy-page/text-diff.txt
+4aafb78115ab70b1f7046de96720e1dfaa432d993f46fba2c686c807359da21f  ./README.md
+4874f1f227aa90c0a18bc2a5ffbcfca9d0b3cd2180e974337b6d6400ce88880f  ./read-only-fetch/cacert.pem.headers
+50a2728c7d044479116acf50393ca9505698ebbf77f281a3a73e5c1414ca5a8c  ./read-only-fetch/freetsa_cps.pdf
+b1c4f60b4984b3b4f1ed103388705d710e03b9d86e147bcde342f48bfb8f662f  ./read-only-fetch/freetsa_cps.pdf.headers
+83209271a32c90115452fc1dcd662ee1c6a55bc1de4bdf5f3c6e3b251ca343f9  ./read-only-fetch/freetsa.html.headers
+3e135b7d7dd8756e513dd30d0442db3bb30c75db92eb05e54b58ab45108b9504  ./read-only-fetch/root_ca.crl.headers
+66cf123d388e109b4f6cd26b1d8a0087509c260f8e0143a259496ccd23724715  ./read-only-fetch/tsa.crt.headers
+ff847500263b30b03aea4070dafd9ff507f5c63ecdd7668c5cb91243d29a9e42  ./refused-attempt/claim-state-after.txt
+2151b61137ffa86bf664691ba67e7da0b19f98c758e3d228d5d8ebf27e044438  ./refused-attempt/preflight/ca
+210253a608fb707594370db9e5031575a2ecaf007c16e7254c64331eda864762  ./refused-attempt/preflight/policy-1
+8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467  ./refused-attempt/preflight/tsa
+24af919430d038eabefd53c44b31b061cd7f472042419e306cc3c716a977e46b  ./refused-attempt/send-output.txt

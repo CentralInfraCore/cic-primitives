@@ -197,4 +197,4 @@ second_stamp:
   first_token_record: {path: docs/design/time-evidence/t3-first-stamp-record-2026-12-11.md, must_contain: "9df7f0701857c8f931aff93dfbb6a7e7923e470c06f5e24d26c1df667261a8a0"}
   waived: [C-Q2-3, C-Q2-4, C-Q2-5, C-Q2-6, C-Q2-7, C-Q6-1, C-Q6-2, C-Q6-5]
   independence_shown: false
-  verification_profile: {path: docs/evidence/time-second-stamp/pins.json, sha256: "d9386f63360ce2d0450ffd4bc33123e2efd4e740e8f5c0621bcf981aa25f92c5"}
+  verification_profile: {path: docs/evidence/time-second-stamp/pins.json, sha256: "2c39b256c80fb514b76e954110309c519b61f13f0b61ba6e122bd5d8899d85e5"}
