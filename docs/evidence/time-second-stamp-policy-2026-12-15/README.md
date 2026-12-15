@@ -31,7 +31,7 @@ The earlier copy is a **secondary source** (an archive's), authenticated only by
 | `https://freetsa.org/files/tsa.crt` | `8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467` | equals the pin and the anchor; fingerprint 32:E8:41:A9:...:91:FC |
 | `https://freetsa.org/crl/root_ca.crl` | `13d85acc0dd6a7ace445822b09dcba0de4236e84d60494dcbe6d7a6c97031935` | byte-identical to `docs/evidence/time-tsa-research/freetsa/root_ca.crl` (lastUpdate 2026-09-18, nextUpdate 2027-09-18); no pin exists for it, the sender archives the CRL it saw |
 
-The certificates and the CRL are not copied here (they are the files already in the repository); the PDF and the headers are.
+The certificates and the CRL are not copied here (they are the files already in the repository); the PDF and the response headers are (the headers with their line ends changed from CRLF to LF, which is the only change to them).
 
 ## 4. The pin update (this PR)
 
