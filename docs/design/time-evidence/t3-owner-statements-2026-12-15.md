@@ -40,7 +40,7 @@ The adoption covers what the text says: S12 and S13 (which are the review's deci
 
 ## S15: EXECUTION GO for the one further attempt (transcribed, verbatim; the attempt was REFUSED by the sender's preflight)
 
-**Provenance.** Passed into the working session by the owner as pasted text on 2026-12-15, after the pull request that integrated the GO record (#70) had been merged and its post-merge CI (49587225523) had succeeded. It is the separate execution confirmation that S14 announced. **Transcribed: not signed, and not verifiable by this repository.** Result: the sender was started once and refused in its preflight (`docs/evidence/time-second-stamp-policy-2026-12-15/`); no request was made. This statement authorised that one run and the preflight; **it does not authorise a run under a changed implementation or a changed pin.**
+**Provenance.** Passed into the working session by the owner as pasted text on 2026-12-15, after the pull request that integrated the GO record (#70) had been merged and its post-merge CI (49587225523) had succeeded. It is the separate execution confirmation that S14 announced. **Transcribed: not signed, and not verifiable by this repository.** Result: the sender was started once and refused in its preflight (`docs/evidence/time-second-stamp-policy-2026-12-15/`); no request was made. This statement authorised that one run and the preflight; **it does not authorise a run under a changed implementation or a changed pin, and it is spent: it is not used for another start, from an old checkout either (a procedural rule, see `docs/evidence/time-second-stamp-policy-2026-12-15/README.md`).**
 
 > **EXECUTION GO – T3 SECOND TIMESTAMP**
 >
