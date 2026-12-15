@@ -86,3 +86,4 @@ Earlier the same day the owner passed in a narrowed GO for one request, with the
 * **Elfogadás:** a tulajdonos külön, saját szavaival történő megerősítése e jegyzet időpontjáig **nincs rögzítve**. A beillesztés ténye a fenti; hogy ez elfogadás-e, a tulajdonos döntése.
 * **Publikáció:** az S12, az S13 és az incidens-összefoglaló nyilvánosságra hozatalára **kifejezett engedély nem volt**. A publikus repóba a `2c4507b` commit pusholásával kerültek; ezt a munkamenet végezte, előzetes kérdés nélkül. Utólagos jóváhagyás nincs és nem is kerül ide visszadátumozva.
 * A dokumentumok nem lettek törölve, a Git-történet nem lett átírva.
+* **Elfogadás (2026-12-15):** a tulajdonos a saját szavaival elfogadta, lásd `t3-owner-statements-2026-12-15.md` (S14).
