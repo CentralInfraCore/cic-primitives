@@ -11,6 +11,43 @@ state: no second_stamp block and no files: NOT_DECLARED                         
 refused: an unknown field in the block                                                                           OK 
 refused: a missing field in the block                                                                            OK 
 refused: the statement is not the owner's                                                                        OK 
+refused: the profile changed without being named anew                                                            OK 
+refused: no profile file                                                                                         OK 
+refused: the profile reference has a further field                                                               OK 
+refused: a profile that is not JSON                                                                              OK 
+refused: a profile that is a list                                                                                OK 
+refused: a profile without anchors                                                                               OK 
+refused: a profile of another authority                                                                          OK 
+refused: a profile of another endpoint                                                                           OK 
+refused: the ca anchor changed                                                                                   OK 
+refused: a ca anchor outside the repository                                                                      OK 
+refused: the tsa anchor changed                                                                                  OK 
+refused: a tsa anchor outside the repository                                                                     OK 
+refused: the profile changed and named anew after the GO                                                         OK 
+refused: no recovery written out                                                                                 OK 
+refused: an unknown field in the recovery                                                                        OK 
+refused: the recovery statement is not the owner's                                                               OK 
+refused: an unknown field in the recovery statement                                                              OK 
+refused: the recovery statement without a reference                                                              OK 
+refused: the recovery statement without a authenticity                                                           OK 
+refused: the recovery statement dated on a day that does not exist                                               OK 
+refused: another superseded request                                                                              OK 
+refused: the recovery without superseded_was_sent                                                                OK 
+refused: the recovery without unproven                                                                           OK 
+refused: the incident record changed                                                                             OK 
+refused: no incident record file                                                                                 OK 
+refused: the incident record outside the repository                                                              OK 
+refused: the superseded request named as the request                                                             OK 
+refused: the GO with a commit id that is short                                                                   OK 
+refused: the GO with a commit id that is not hexadecimal                                                         OK 
+refused: the GO with another execution environment                                                               OK 
+refused: the GO with another superseded request in the GO                                                        OK 
+refused: the GO with what is unproven not acknowledged                                                           OK 
+refused: the GO with acknowledged as a text                                                                      OK 
+refused: a GO without implementation_commit                                                                      OK 
+refused: a GO without execution_environment                                                                      OK 
+refused: a GO without supersedes_request_sha256                                                                  OK 
+refused: a GO without owner_acknowledges_unproven                                                                OK 
 refused: independence claimed as shown                                                                           OK 
 refused: an authority the gate does not know                                                                     OK 
 refused: another endpoint                                                                                        OK 
@@ -70,6 +107,10 @@ refused: the reply bytes changed                                                
 refused: an unknown verification result                                                                          OK 
 refused: a verified token on HTTP 500                                                                            OK 
 refused: a passed result whose log has no STAMP OK                                                               OK 
+refused: a log that names another request                                                                        OK 
+refused: a log that names another response                                                                       OK 
+refused: a log that names another manifest                                                                       OK 
+refused: a log that names no approved implementation                                                             OK 
 refused: a token over another digest                                                                             OK 
 refused: accepting a failed verification                                                                         OK 
 refused: an acceptance that is not the owner's                                                                   OK 
@@ -97,6 +138,17 @@ refused: the GO's waived list written as a mapping                              
 refused: an empty execution file                                                                                 OK 
 refused: an execution record without its gate                                                                    OK 
 refused: execution format 2                                                                                      OK 
+refused: no record of what the authority served                                                                  OK 
+refused: the served documents are a list                                                                         OK 
+refused: the served documents are a list of the right names                                                      OK 
+refused: no served ca kept                                                                                       OK 
+refused: the kept ca has another digest                                                                          OK 
+refused: no served tsa kept                                                                                      OK 
+refused: the kept tsa has another digest                                                                         OK 
+refused: no served crl kept                                                                                      OK 
+refused: the kept crl has another digest                                                                         OK 
+refused: a kept document outside the repository                                                                  OK 
+refused: a further kept document that is missing                                                                 OK 
 refused: the attempts written as a mapping                                                                       OK 
 refused: a sending time that is no time                                                                          OK 
 refused: an acceptance with no reply at all                                                                      OK 

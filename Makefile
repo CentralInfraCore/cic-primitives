@@ -110,11 +110,25 @@ t3.local:
 	@cd $(T3_DIR) && out=$$(mktemp) && { python3 check_t3_readiness.py --doc ../../en/T3-EXECUTION-PREREQUISITES.md > $$out; test $$? -eq 1; } && diff results/check_t3_readiness.txt $$out
 	@cd $(T3_DIR) && out=$$(mktemp) && python3 selftest_t3_readiness.py > $$out && diff results/selftest-t3-readiness-output.txt $$out
 	@cd $(T3_DIR) && out=$$(mktemp) && python3 selftest_second_stamp.py > $$out && diff results/selftest-second-stamp-output.txt $$out
+	@cd $(T3_DIR)/../time-second-stamp && sha256sum -c --quiet SHA256SUMS
+	@cd $(T3_DIR)/../time-second-stamp && out=$$(mktemp) && python3 selftest_second_sender.py > $$out && diff results/selftest-second-sender-output.txt $$out
 
 # Slow (every mutant runs the self-test), so a CI job of its own. Fails on any survivor or a changed count.
 t3.mutate:
 	@echo "--- T3 second-stamp gate: mutation check ---"
-	@cd $(T3_DIR) && out=$$(mktemp) && python3 mutate_second_stamp.py > $$out; rc=$$?; cat $$out; test $$rc -eq 0 && diff results/mutate-second-stamp-output.txt $$out
+	@cd $(T3_DIR) && out=$$(mktemp) && python3 mutate_second_stamp.py $(MUTATE_ARGS) > $$out; rc=$$?; cat $$out; test $$rc -eq 0 && diff results/mutate-second-stamp-output.txt $$out
+
+t3.mutate.sender:
+	@echo "--- T3 sender and offline check: mutation check ---"
+	@cd $(T3_DIR)/../time-second-stamp && out=$$(mktemp) && python3 mutate_second_sender.py $(MUTATE_ARGS) > $$out; rc=$$?; cat $$out; test $$rc -eq 0 && diff results/mutate-second-sender-output.txt $$out
+
+# A part of a mutation check (CI runs the parts side by side): make t3.mutate.shard SHARD=0/4 OUT=/abs/shard-0.json
+# The parts are judged together by: make t3.mutate MUTATE_ARGS="--merge /abs/dir" (refuses unless every mutant ran exactly once).
+t3.mutate.shard:
+	@cd $(T3_DIR) && python3 mutate_second_stamp.py --shard $(SHARD) --out $(OUT)
+
+t3.mutate.sender.shard:
+	@cd $(T3_DIR)/../time-second-stamp && python3 mutate_second_sender.py --shard $(SHARD) --out $(OUT)
 
 # What CI runs. Everything a gate can decide without Vault credentials.
 gate.local: validate.local test.local provenance t3.local

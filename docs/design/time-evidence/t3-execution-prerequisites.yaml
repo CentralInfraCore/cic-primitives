@@ -183,7 +183,18 @@ second_stamp:
   authority: FreeTSA
   endpoint: "https://freetsa.org/tsr"
   manifest: {path: docs/evidence/time-manifest/results/DRYRUN-manifest.txt, sha256: "e8b457e62d9411fec5846215ffa91e2ea5ea5bbd7fd3540932d6180314592045"}
-  request: {path: docs/evidence/time-second-stamp/request.tsq, sha256: "9a2a038890c4dad52c33a585a2407bd2a9081abf6be23ec14c10c4708d22c817"}
+  request: {path: docs/evidence/time-second-stamp/request-2.tsq, sha256: "6542cf10ed3900facbee609124977729c3522ff0d20165fc6723868a67948410"}
+  recovery:
+    statement:
+      kind: owner_statement
+      date: "2026-12-14"
+      reference: "docs/design/time-evidence/t3-owner-statements-2026-12-14.md (S12, S13)"
+      authenticity: "a transcribed statement: NOT signed and not verifiable by this repository; the check verifies its FORM only"
+    supersedes_request_sha256: "9a2a038890c4dad52c33a585a2407bd2a9081abf6be23ec14c10c4708d22c817"
+    superseded_was_sent: "2026-12-11, four times, HTTP 500, no accepted token; this does not prove that the service processed nothing"
+    unproven: "that no POST of the superseded request left the developer machine during the test runs of 2026-12-14 is supported by code analysis and an isolated re-run, not by independent network evidence"
+    incident_record: {path: docs/design/time-evidence/t3-second-stamp-incident-2026-12-14.md, sha256: "c279d26c7f4182537267051ac50a9bf656bbb0511cb280659fe82fcca8ad31b1"}
   first_token_record: {path: docs/design/time-evidence/t3-first-stamp-record-2026-12-11.md, must_contain: "9df7f0701857c8f931aff93dfbb6a7e7923e470c06f5e24d26c1df667261a8a0"}
   waived: [C-Q2-3, C-Q2-4, C-Q2-5, C-Q2-6, C-Q2-7, C-Q6-1, C-Q6-2, C-Q6-5]
   independence_shown: false
+  verification_profile: {path: docs/evidence/time-second-stamp/pins.json, sha256: "d9386f63360ce2d0450ffd4bc33123e2efd4e740e8f5c0621bcf981aa25f92c5"}
