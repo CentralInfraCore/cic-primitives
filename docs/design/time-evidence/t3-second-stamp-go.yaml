@@ -1,0 +1,21 @@
+# The owner's GO for ONE further attempt after the policy-pin update (statement S17, 2026-12-16): one POST of request-2.tsq to FreeTSA. NOT a GO to send now: the execution needs a separate EXECUTION GO.
+# The earlier EXECUTION GO (S15) is spent. It does not promote the full T3 (NOT_PREPARED) and does not close #67. The GO of 2026-12-15 is history only.
+go_format: 1
+gate: t3-second-stamp
+approved: true
+stated_by: owner
+date: "2026-12-16"
+reference: "docs/design/time-evidence/t3-owner-statements-2026-12-16.md (S17)"
+prepared_digest: 6e6dfad56ed46be585d5a128d40aa1f4303acbe826e77aa8789ec461c5939197
+executor: "the owner's Factory working session on this machine, under the owner's account"
+authority: FreeTSA
+endpoint: https://freetsa.org/tsr
+manifest_sha256: e8b457e62d9411fec5846215ffa91e2ea5ea5bbd7fd3540932d6180314592045
+request_sha256: 6542cf10ed3900facbee609124977729c3522ff0d20165fc6723868a67948410
+max_requests: 1
+waived: [C-Q2-3, C-Q2-4, C-Q2-5, C-Q2-6, C-Q2-7, C-Q6-1, C-Q6-2, C-Q6-5]
+full_t3_status: NOT_PREPARED
+implementation_commit: 67c8a762c2448a48849c6c379bbdc0f4c5d9b1fc
+execution_environment: clean-checkout
+supersedes_request_sha256: 9a2a038890c4dad52c33a585a2407bd2a9081abf6be23ec14c10c4708d22c817
+owner_acknowledges_unproven: true
