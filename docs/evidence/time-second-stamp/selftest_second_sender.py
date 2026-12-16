@@ -63,17 +63,24 @@ def openssl(folder, *args):
 class Authority:
     """a test CA, a time-stamping certificate, a CRL and the two policy pages"""
 
-    def __init__(self, folder):
+    def __init__(self, folder, form=None):
+        """form: how its tokens look. None is the form of the tokens FreeTSA issued before 14 December 2026 (RSA signer, whole seconds, no accuracy);
+        a dict may add "extra" lines of the time-stamping configuration (accuracy, millisecond genTime, ESSCertIDv2) and ask for an ECDSA P-384 signer signed with SHA-512"""
+        form = form or {}
         self.folder = folder
         os.makedirs(folder)
         self.write("ext.cnf", "extendedKeyUsage=critical,timeStamping\nbasicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature\n")
-        self.write("tsa.cnf", "[tsa]\ndefault_tsa=t\n[t]\nserial=serial\nsigner_cert=tsa.crt\ncerts=ca.pem\nsigner_key=tsa.key\nsigner_digest=sha256\ndefault_policy=1.2.3.4.1\ndigests=sha256\n")
+        self.write("tsa.cnf", "[tsa]\ndefault_tsa=t\n[t]\nserial=serial\nsigner_cert=tsa.crt\ncerts=ca.pem\nsigner_key=tsa.key\nsigner_digest=%s\ndefault_policy=1.2.3.4.1\ndigests=sha256\n%s" % (form.get("digest", "sha256"), form.get("extra", "")))
         self.write("ca.cnf", "[ca]\ndefault_ca=c\n[c]\ndatabase=index.txt\ncrlnumber=crlnumber\ndefault_md=sha256\ndefault_crl_days=30\n")
         for name, text in (("serial", "01\n"), ("crlnumber", "01\n"), ("index.txt", "")):
             self.write(name, text)
         openssl(folder, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "ca.key", "-out", "ca.pem", "-days", "60", "-subj", "/CN=test root", "-addext", "keyUsage=critical,keyCertSign,cRLSign")
-        openssl(folder, "req", "-newkey", "rsa:2048", "-nodes", "-keyout", "tsa.key", "-out", "tsa.csr", "-subj", "/CN=test tsa")
-        openssl(folder, "x509", "-req", "-in", "tsa.csr", "-CA", "ca.pem", "-CAkey", "ca.key", "-CAcreateserial", "-out", "tsa.crt", "-days", "30", "-extfile", "ext.cnf")
+        if form.get("ec"):
+            openssl(folder, "ecparam", "-name", "secp384r1", "-genkey", "-noout", "-out", "tsa.key")
+            openssl(folder, "req", "-new", "-key", "tsa.key", "-out", "tsa.csr", "-subj", "/CN=test tsa")
+        else:
+            openssl(folder, "req", "-newkey", "rsa:2048", "-nodes", "-keyout", "tsa.key", "-out", "tsa.csr", "-subj", "/CN=test tsa")
+        openssl(folder, "x509", "-req", "-in", "tsa.csr", "-CA", "ca.pem", "-CAkey", "ca.key", "-CAcreateserial", "-out", "tsa.crt", "-days", "30", "-extfile", "ext.cnf", *(("-sha512",) if form.get("ec") else ()))
         self.crl()
         self.pages = {"/freetsa.html": b"the service page\n", "/freetsa_cps.pdf": b"the practice statement\n"}
 
@@ -631,8 +638,8 @@ def main():
     c.close()
 
     # ---- the offline check rejects what does not belong to this request
-    def tampered(label, needle, change):
-        c = Case(authority)
+    def tampered(label, needle, change, auth=None):
+        c = Case(auth or authority)
         c.send()
         change(c)
         r = c.verify()
@@ -687,10 +694,10 @@ def main():
         with open(c.path(os.path.join(D, "t3-second-stamp-execution.yaml")), "w") as f:
             yaml.safe_dump(e, f, sort_keys=False)
     tampered("a token made outside the attempt's time", "the token's time lies within the attempt", stale)
-    def revoked(c):
+    def revoked(c, auth=None):
         with tempfile.TemporaryDirectory() as d:
             twin = os.path.join(d, "tsa")
-            shutil.copytree(authority.folder, twin)
+            shutil.copytree((auth or authority).folder, twin)
             openssl(twin, "ca", "-config", "ca.cnf", "-revoke", "tsa.crt", "-keyfile", "ca.key", "-cert", "ca.pem")
             openssl(twin, "ca", "-config", "ca.cnf", "-gencrl", "-keyfile", "ca.key", "-cert", "ca.pem", "-out", "crl.pem")
             e = c.execution()
@@ -740,6 +747,55 @@ def main():
             r = c.verify()
             report("offline check: a token %s %s the attempt: %s" % (label, direction, "accepted" if passes else "failed"), r.returncode == (0 if passes else 1), r.stdout)
             c.close()
+    # ---- the form of the tokens: FreeTSA's policy page of 15 December 2026 describes a signed accuracy field (+-500 ms), a genTime with millisecond resolution,
+    # SHA-512 signatures, an ECDSA P-384 signer and the ESSCertIDv2 attribute; tokens before 14 December had none of them. Synthetic tokens of each form: the check must pass
+    # exactly what it passed before, and refuse exactly what it refused before. (What the provider declares as accuracy is not proof of the time: nothing here checks it.)
+    def facts(c):
+        body = c.path(os.path.join(SENDER, "results", "response.body"))
+        text = subprocess.run(["openssl", "ts", "-reply", "-in", body, "-text"], capture_output=True, text=True, check=True).stdout
+        with tempfile.TemporaryDirectory() as d:
+            token = os.path.join(d, "token.der")
+            subprocess.run(["openssl", "ts", "-reply", "-in", body, "-token_out", "-out", token], capture_output=True, check=True)
+            tree = subprocess.run(["openssl", "asn1parse", "-inform", "DER", "-in", token], capture_output=True, text=True, check=True).stdout
+        return {"fraction": re.search(r"Time stamp: .*:\d\d\.\d+ ", text) is not None, "accuracy": "0x01F4 millis" in text, "essV2": "signingCertificateV2" in tree, "ecdsa": "ecdsa-with-SHA512" in tree}
+
+    millis, accuracy, old_ess = "clock_precision_digits=3\n", "accuracy=secs:0, millisecs:500\nordering=no\n", "ess_cert_id_alg=sha1\n"   # OpenSSL 3 writes ESSCertIDv2 unless told otherwise
+    current = Authority(os.path.join(work.name, "current"), {"ec": True, "digest": "sha512", "extra": millis + accuracy + "ess_cert_id_alg=sha256\n"})
+    forms = (("one-second genTime, no accuracy, ESSCertID (before 14 December)", Authority(os.path.join(work.name, "before"), {"extra": old_ess}), {"fraction": False, "accuracy": False, "essV2": False, "ecdsa": False}),
+             ("millisecond genTime", Authority(os.path.join(work.name, "millis"), {"extra": millis + old_ess}), {"fraction": True, "accuracy": False, "essV2": False, "ecdsa": False}),
+             ("signed accuracy of 500 ms", Authority(os.path.join(work.name, "accuracy"), {"extra": accuracy + old_ess}), {"fraction": False, "accuracy": True, "essV2": False, "ecdsa": False}),
+             ("millisecond genTime, signed accuracy, ESSCertIDv2, ECDSA P-384 signed with SHA-512 (since 15 December)", current, {"fraction": True, "accuracy": True, "essV2": True, "ecdsa": True}))
+    for label, auth, expect in forms:
+        c = Case(auth)
+        c.send()
+        got = facts(c)
+        r = c.verify()
+        report("token form: %s: the token has that form" % label, got == expect, str(got))
+        report("token form: %s: the offline check passes" % label, r.returncode == 0 and "STAMP OK" in r.stdout and "token_time: " in r.stdout and "FAILED" not in r.stdout, r.stdout)
+        c.close()
+    current.twin_signer()
+    tampered("[current form] a reply of another authority", "the signer chains to the pinned root", lambda c: put_reply(c, other.reply(c.request)), current)
+    tampered("[current form] a token signed by another certificate of the SAME root", "the signer is the pinned certificate", lambda c: put_reply(c, current.reply(c.request, "tsa2.cnf")), current)
+    tampered("[current form] a reply to another request over the same digest (nonce)", "the token answers this request", lambda c: put_reply(c, current.reply(other_query(manifest_sha))), current)
+    tampered("[current form] a token over another digest", "the token is over the manifest digest", lambda c: put_reply(c, current.reply(other_query("0" * 64))), current)
+    tampered("[current form] a signer on the CRL", "the signer is not revoked", lambda c: revoked(c, current), current)
+    tampered("[current form] another root in the anchors", "pinned ca certificate", lambda c: shutil.copy(os.path.join(other.folder, "ca.pem"), c.path(os.path.join(SENDER, "anchors", "ca.pem"))), current)
+    tampered("[current form] a token made outside the attempt's time", "the token's time lies within the attempt", stale, current)
+    # the limits of the time window with a millisecond token: the check cuts the token's time to whole seconds, so it accepts a token whose whole second is on the limit
+    # (up to 999 ms beyond it) and refuses the whole second after; 300 s is the allowed skew of the pinned profile
+    for label, sent_shift, received_shift, passes in (("the whole second is on the upper limit", -300, -300, True), ("one second beyond the upper limit", -300, -301, False),
+                                                      ("the whole second is on the lower limit", 300, 300, True), ("one second before the lower limit", 301, 301, False)):
+        c = Case(current)
+        c.send()
+        e = c.execution()
+        token_second = datetime.datetime.strptime(next(l for l in c.verify().stdout.splitlines() if l.startswith("token_time: "))[len("token_time: "):], "%Y-%m-%dT%H:%M:%SZ")
+        stamp = lambda shift: (token_second + datetime.timedelta(seconds=shift)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        sent, received = stamp(sent_shift), stamp(received_shift)
+        c.rewrite(os.path.join(D, "t3-second-stamp-execution.yaml"), lambda d: yaml.safe_dump(dict(e, attempts=[dict(e["attempts"][0], sent=sent)] + e["attempts"][1:], response=dict(e["response"], received=received)), sort_keys=False).encode("utf-8"))
+        r = c.verify()
+        report("token form: a millisecond token, %s: %s" % (label, "accepted" if passes else "failed"), r.returncode == (0 if passes else 1) and ("STAMP OK" in r.stdout) == passes, r.stdout)
+        c.close()
+
     c = Case(authority)
     r = c.verify()
     report("offline check before any attempt: nothing to check", r.returncode == 3, r.stdout)

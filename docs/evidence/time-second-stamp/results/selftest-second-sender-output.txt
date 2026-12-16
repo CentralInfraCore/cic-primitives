@@ -93,6 +93,25 @@ offline check: a token four minutes before the attempt: accepted                
 offline check: a token four minutes after the attempt: accepted                                                  OK 
 offline check: a token six minutes before the attempt: failed                                                    OK 
 offline check: a token six minutes after the attempt: failed                                                     OK 
+token form: one-second genTime, no accuracy, ESSCertID (before 14 December): the token has that form             OK 
+token form: one-second genTime, no accuracy, ESSCertID (before 14 December): the offline check passes            OK 
+token form: millisecond genTime: the token has that form                                                         OK 
+token form: millisecond genTime: the offline check passes                                                        OK 
+token form: signed accuracy of 500 ms: the token has that form                                                   OK 
+token form: signed accuracy of 500 ms: the offline check passes                                                  OK 
+token form: millisecond genTime, signed accuracy, ESSCertIDv2, ECDSA P-384 signed with SHA-512 (since 15 December): the token has that form OK 
+token form: millisecond genTime, signed accuracy, ESSCertIDv2, ECDSA P-384 signed with SHA-512 (since 15 December): the offline check passes OK 
+offline check: [current form] a reply of another authority: failed                                               OK 
+offline check: [current form] a token signed by another certificate of the SAME root: failed                     OK 
+offline check: [current form] a reply to another request over the same digest (nonce): failed                    OK 
+offline check: [current form] a token over another digest: failed                                                OK 
+offline check: [current form] a signer on the CRL: failed                                                        OK 
+offline check: [current form] another root in the anchors: failed                                                OK 
+offline check: [current form] a token made outside the attempt's time: failed                                    OK 
+token form: a millisecond token, the whole second is on the upper limit: accepted                                OK 
+token form: a millisecond token, one second beyond the upper limit: failed                                       OK 
+token form: a millisecond token, the whole second is on the lower limit: accepted                                OK 
+token form: a millisecond token, one second before the lower limit: failed                                       OK 
 offline check before any attempt: nothing to check                                                               OK 
 HTTP 500: one request, recorded, never repeated                                                                  OK 
 a redirect: one request, recorded, never repeated                                                                OK 

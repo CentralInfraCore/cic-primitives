@@ -1,0 +1,28 @@
+# DRAFT: NOT a GO, NOT approved, NOT at the path the gate reads (docs/design/time-evidence/t3-second-stamp-go.yaml). Nothing here permits any request.
+# It exists so that the owner can read, in one place, what a GO for the policy-pin update would have to say. Every value that is empty or marked "to be set" is the owner's to state.
+# The GO of 2026-12-15 (history/t3-second-stamp-go-2026-12-15-superseded.yaml, sha256 d6af9a32d7f9ebe63f1c4d82b3c92b863f97744b07da799b703d1cc4d5c2281a) is kept as history only: it is bound to
+# implementation c13113460fcbcdec93ba08643789a0b46377097a (whose code directories differ from this PR's: pins.json), and its prepared_digest (81e7555c...) is not the one of the record now
+# (6e6dfad5...: the record names the new pins.json by digest). No execution permission of the old GO is left for the new implementation.
+# The GO must also say (the format has no field for it): that the owner has read the observation that the offline check compares the token's time cut to whole seconds with a tolerance of
+# 300 s (a millisecond token up to 999 ms beyond the limit is accepted), and accepts it or not; and that the earlier EXECUTION GO (S15) is spent and is not used for any start, from an old checkout either.
+# To use it: the owner states the GO in their own words, a statement file records it, the implementation_commit is set to the integration commit of the pin-update PR, the file is placed at the gate's path
+# in its own PR, and the sender is run only after a separate EXECUTION GO. The sender and the offline check are not changed by the pin update (see the README of docs/evidence/time-second-stamp/).
+go_format: 1
+gate: t3-second-stamp
+approved: false
+stated_by: owner
+date: ""
+reference: "to be set: the statement file of the owner's GO for the policy-pin update"
+prepared_digest: 6e6dfad56ed46be585d5a128d40aa1f4303acbe826e77aa8789ec461c5939197
+executor: "to be set by the owner"
+authority: FreeTSA
+endpoint: https://freetsa.org/tsr
+manifest_sha256: e8b457e62d9411fec5846215ffa91e2ea5ea5bbd7fd3540932d6180314592045
+request_sha256: 6542cf10ed3900facbee609124977729c3522ff0d20165fc6723868a67948410
+max_requests: 1
+waived: [C-Q2-3, C-Q2-4, C-Q2-5, C-Q2-6, C-Q2-7, C-Q6-1, C-Q6-2, C-Q6-5]
+full_t3_status: NOT_PREPARED
+implementation_commit: "to be set: the integration commit of the policy-pin update PR (a 40-digit hexadecimal commit)"
+execution_environment: clean-checkout
+supersedes_request_sha256: 9a2a038890c4dad52c33a585a2407bd2a9081abf6be23ec14c10c4708d22c817
+owner_acknowledges_unproven: false

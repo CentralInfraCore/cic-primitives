@@ -1,0 +1,15 @@
+HTTP/2 200 
+server: nginx
+date: Tue, 15 Dec 2026 20:11:13 GMT
+content-type: application/pkix-crl
+content-length: 1072
+last-modified: Fri, 18 Sep 2026 10:32:30 GMT
+etag: "6aad133e-430"
+strict-transport-security: max-age=63072000; includeSubdomains; preload
+x-frame-options: DENY
+x-content-type-options: nosniff
+content-security-policy: default-src 'unsafe-inline' 'unsafe-eval' 'self'; script-src 'self' https://oss.maxcdn.com/; img-src 'self' https://www.paypal.com https://www.paypalobjects.com; report-uri https://www.busindre.com/hpkp_violation.php
+x-xss-protection: 1; mode=block
+public-key-pins: pin-sha256="C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=";pin-sha256="YLh1dUR9y6Kja30RrAn7JKnbQG/uEtLMkBgFF2Fuihg=";pin-sha256="sRHdihwgkaib1P1gxX8HFszlD+7/gTfNvuAybgLPNis=";pin-sha256="Vjs8r4z+80wjNcr1YKepWQboSIRi63WsWXhIMN+eWys=";max-age=2592000; report-uri="https://www.busindre.com/hpkp_violation.php"
+accept-ranges: bytes
+

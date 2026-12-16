@@ -1,0 +1,13 @@
+HTTP/2 200 
+server: nginx
+date: Tue, 15 Dec 2026 20:11:12 GMT
+content-type: application/octet-stream
+content-length: 2273
+last-modified: Sun, 15 Feb 2026 21:59:18 GMT
+etag: "699241b6-8e1"
+expires: Thu, 31 Dec 2037 23:55:55 GMT
+cache-control: max-age=315360000
+pragma: public
+cache-control: public, must-revalidate, proxy-revalidate
+accept-ranges: bytes
+
