@@ -1,0 +1,21 @@
+# The owner's GO for ONE further attempt after the CRL fix (statement S23, 2026-12-17): one POST of request-2.tsq to FreeTSA, with the terms of the GO of S20.
+# The EXECUTION GOs S15, S18 and S21 are spent. It does not promote the full T3 (NOT_PREPARED) and does not close #67. Earlier GO records are history only.
+go_format: 1
+gate: t3-second-stamp
+approved: true
+stated_by: owner
+date: "2026-12-17"
+reference: "docs/design/time-evidence/t3-owner-statements-2026-12-17.md (S23)"
+prepared_digest: 4078295e1bb3a224cb411cd37b9688b88fcb925818e048b7585dadcef0f38331
+executor: "the owner's Factory working session on this machine, under the owner's account"
+authority: FreeTSA
+endpoint: https://freetsa.org/tsr
+manifest_sha256: e8b457e62d9411fec5846215ffa91e2ea5ea5bbd7fd3540932d6180314592045
+request_sha256: 6542cf10ed3900facbee609124977729c3522ff0d20165fc6723868a67948410
+max_requests: 1
+waived: [C-Q2-3, C-Q2-4, C-Q2-5, C-Q2-6, C-Q2-7, C-Q6-1, C-Q6-2, C-Q6-5]
+full_t3_status: NOT_PREPARED
+implementation_commit: fb63465d8b44acd3e64cb418be8f7c1b8f898029
+execution_environment: clean-checkout
+supersedes_request_sha256: 9a2a038890c4dad52c33a585a2407bd2a9081abf6be23ec14c10c4708d22c817
+owner_acknowledges_unproven: true

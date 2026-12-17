@@ -85,3 +85,7 @@
 > és kérlek az időkorlát miatt a folyamatott autonom módon csináld végig PR elfogadás meg minden a végeredmény érdekel csak
 
 **The executor's reading** (stated to the owner in the session before acting): it lifts the HOLD of S22 on merge and on sending: merge the fix PR, record a new GO in its own PR and merge it, and start the sender once. The conditions of S22 and of the earlier GOs stay: green CI, the offline preflight on the real replies passes, at most one POST, no retry, the old claim untouched, #67 stays open.
+
+## The GO record written under S23
+
+The CRL fix was merged as `fb63465d8b44acd3e64cb418be8f7c1b8f898029` (PR #75, CI 50067738578, 11/11). The record `t3-second-stamp-go.yaml` names that commit and S23, and carries the terms of S20 unchanged (one request, the same waived conditions, the same request and manifest, `owner_acknowledges_unproven`). The executor wrote the record; the owner did not restate those terms. One start of the sender follows under S23; there is no retry.
