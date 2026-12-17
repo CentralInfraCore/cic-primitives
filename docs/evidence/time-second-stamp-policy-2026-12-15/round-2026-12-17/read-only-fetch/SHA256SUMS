@@ -1,0 +1,6 @@
+# digests of the files fetched read-only on 2026-12-17 (the files equal the pins / the repository's CRL and are not duplicated here)
+a5c13d9f7931d4f641c5bd23446df24400e41cc3f734c1f8c96e1939c0359dba  freetsa.html
+50a2728c7d044479116acf50393ca9505698ebbf77f281a3a73e5c1414ca5a8c  freetsa_cps.pdf
+2151b61137ffa86bf664691ba67e7da0b19f98c758e3d228d5d8ebf27e044438  cacert.pem
+8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467  tsa.crt
+13d85acc0dd6a7ace445822b09dcba0de4236e84d60494dcbe6d7a6c97031935  crl.pem

@@ -1,7 +1,7 @@
 7890c11764bfd43b10ffca2d1fc0ecc06389cb64b49476c15fc8e4791838e942  ./policy-page/freetsa.html.2026-12-10-internet-archive.html
 210253a608fb707594370db9e5031575a2ecaf007c16e7254c64331eda864762  ./policy-page/freetsa.html.2026-12-15.html
 f22d0e054b1f57e944208594a0ba7818603d219e41dda4fb9dd35356626ecea6  ./policy-page/text-diff.txt
-bd1fde39bec065152948ff1e4fdad0c63d30406dc74fc44b51a6656b679df9c6  ./README.md
+c9a8708dba52001bb1ffd68555f811178405ba01c10ce713d87fd4e66651ce78  ./README.md
 d1600eb81be1ea3984ab1f46803ae14c1eb1f8fa4eeaee071bb57114eeef7fe0  ./read-only-fetch/cacert.pem.headers
 50a2728c7d044479116acf50393ca9505698ebbf77f281a3a73e5c1414ca5a8c  ./read-only-fetch/freetsa_cps.pdf
 cd4192d3fe211c792b0a7fc6c42db5bf21b5f0166d771c6df49beae39d833b03  ./read-only-fetch/freetsa_cps.pdf.headers
@@ -13,3 +13,15 @@ ff847500263b30b03aea4070dafd9ff507f5c63ecdd7668c5cb91243d29a9e42  ./refused-atte
 210253a608fb707594370db9e5031575a2ecaf007c16e7254c64331eda864762  ./refused-attempt/preflight/policy-1
 8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467  ./refused-attempt/preflight/tsa
 24af919430d038eabefd53c44b31b061cd7f472042419e306cc3c716a977e46b  ./refused-attempt/send-output.txt
+a5c13d9f7931d4f641c5bd23446df24400e41cc3f734c1f8c96e1939c0359dba  round-2026-12-17/policy-page/freetsa.html.2026-12-17.html
+4338283c4584d1ae8774bc5eb07b84bd22ac412cea080876a94781aade4275d6  round-2026-12-17/policy-page/raw-diff.txt
+fab791266bc1228a036ed7cb7b18d4427b5e5d94258e0d3ec10f0a78af936c42  round-2026-12-17/read-only-fetch/SHA256SUMS
+d3c0d0b4e8a5e1fb8d946e9dec250ad1aa5e87e2dfb69e6b2ea84f6f12c9eb51  round-2026-12-17/read-only-fetch/cacert.pem.headers
+8ab5547f8b3d450869c161ac7989bfd608367a92529d2b364c4a064fe934e9e1  round-2026-12-17/read-only-fetch/freetsa.html.headers
+a91d0586ef6209deb3fd281eb6a1e9197f67a34f68b9eb9c6b4211bf6d45a682  round-2026-12-17/read-only-fetch/freetsa_cps.pdf.headers
+31a9e307ff6fed6275127d224fc6aff82d1d965bdf76d0242141845bed560dcf  round-2026-12-17/read-only-fetch/tsa.crt.headers
+2151b61137ffa86bf664691ba67e7da0b19f98c758e3d228d5d8ebf27e044438  round-2026-12-17/refused-attempt/ca
+431e21bd1f9f6f3891c6c7e89d1e22ea3ed56bc21c87aa20cbe8f0920ccf7088  round-2026-12-17/refused-attempt/claim-state-after.txt
+a5c13d9f7931d4f641c5bd23446df24400e41cc3f734c1f8c96e1939c0359dba  round-2026-12-17/refused-attempt/policy-1
+24af919430d038eabefd53c44b31b061cd7f472042419e306cc3c716a977e46b  round-2026-12-17/refused-attempt/send-output.txt
+8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467  round-2026-12-17/refused-attempt/tsa
