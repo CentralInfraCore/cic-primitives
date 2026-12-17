@@ -1,0 +1,37 @@
+execution_format: 1
+gate: t3-second-stamp
+go_sha256: 906c13d5c308efe5a97ea3ac2a7ac04764987ffd0130e598ab945c7fb6722f86
+attempts:
+- sent: '2026-12-17T14:53:16Z'
+  request_sha256: 6542cf10ed3900facbee609124977729c3522ff0d20165fc6723868a67948410
+preflight:
+  ca:
+    path: docs/evidence/time-second-stamp/results/preflight/2026-12-17T145311Z-883224/ca
+    sha256: 2151b61137ffa86bf664691ba67e7da0b19f98c758e3d228d5d8ebf27e044438
+  tsa:
+    path: docs/evidence/time-second-stamp/results/preflight/2026-12-17T145311Z-883224/tsa
+    sha256: 8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467
+  policy-1:
+    path: docs/evidence/time-second-stamp/results/preflight/2026-12-17T145311Z-883224/policy-1
+    sha256: a5c13d9f7931d4f641c5bd23446df24400e41cc3f734c1f8c96e1939c0359dba
+  policy-2:
+    path: docs/evidence/time-second-stamp/results/preflight/2026-12-17T145311Z-883224/policy-2
+    sha256: 50a2728c7d044479116acf50393ca9505698ebbf77f281a3a73e5c1414ca5a8c
+  crl-der:
+    path: docs/evidence/time-second-stamp/results/preflight/2026-12-17T145311Z-883224/crl-der
+    sha256: 13d85acc0dd6a7ace445822b09dcba0de4236e84d60494dcbe6d7a6c97031935
+  crl:
+    path: docs/evidence/time-second-stamp/results/preflight/2026-12-17T145311Z-883224/crl
+    sha256: 13d85acc0dd6a7ace445822b09dcba0de4236e84d60494dcbe6d7a6c97031935
+response:
+  received: '2026-12-17T14:53:16Z'
+  http_status: 200
+  body:
+    path: docs/evidence/time-second-stamp/results/response.body
+    sha256: d1d1429b091967dacf1f427a232204ed361b5a956624a588301753003a235fd8
+verification:
+  checked: '2026-12-17T14:53:17Z'
+  result: passed
+  log:
+    path: docs/evidence/time-second-stamp/results/verify.log
+    sha256: c0e1861932f8af7e7988fcd46437518b057acb2df407baab4b0d5323ea57db23
