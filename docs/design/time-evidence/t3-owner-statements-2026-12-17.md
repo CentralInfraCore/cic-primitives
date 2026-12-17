@@ -89,3 +89,7 @@
 ## The GO record written under S23
 
 The CRL fix was merged as `fb63465d8b44acd3e64cb418be8f7c1b8f898029` (PR #75, CI 50067738578, 11/11). The record `t3-second-stamp-go.yaml` names that commit and S23, and carries the terms of S20 unchanged (one request, the same waived conditions, the same request and manifest, `owner_acknowledges_unproven`). The executor wrote the record; the owner did not restate those terms. One start of the sender follows under S23; there is no retry.
+
+## The result under S23
+
+The sender was started once (2026-12-17T14:53:11Z, integration `15ae86a67592415063807a51bbe30ceddf139cfd`, implementation `fb63465d8b44acd3e64cb418be8f7c1b8f898029`, CI 50076538055, 11/11): one request, HTTP 200, a token with the time 2026-12-17T14:53:16Z. The offline check passed and is recorded (`docs/evidence/time-second-stamp/results/verify.log`). The claim of `request-2.tsq` is taken; S23 is spent. One second token is not the closing of T3: the full status stays NOT_PREPARED.

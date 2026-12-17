@@ -1,0 +1,22 @@
+request_sha256: 6542cf10ed3900facbee609124977729c3522ff0d20165fc6723868a67948410
+response_sha256: d1d1429b091967dacf1f427a232204ed361b5a956624a588301753003a235fd8
+manifest_sha256: e8b457e62d9411fec5846215ffa91e2ea5ea5bbd7fd3540932d6180314592045
+ca_sha256: 2151b61137ffa86bf664691ba67e7da0b19f98c758e3d228d5d8ebf27e044438
+tsa_sha256: 8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467
+crl_sha256: 13d85acc0dd6a7ace445822b09dcba0de4236e84d60494dcbe6d7a6c97031935
+profile_sha256: 82eb5798fce715ce980bc81eaa1aed353610c5e803b7de96bc6a25b0d6a0807b
+implementation_commit: fb63465d8b44acd3e64cb418be8f7c1b8f898029
+openssl: OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+recorded digests: OK
+pinned ca certificate: OK
+pinned tsa certificate: OK
+a token with a time: OK
+token_time: 2026-12-17T14:53:16Z
+the token's time lies within the attempt: OK
+the token answers this request: OK
+the token is over the manifest digest: OK
+the signer chains to the pinned root: OK
+signer_fingerprint: 32:E8:41:A9:5C:C1:16:41:01:FF:DE:41:29:8E:F2:FC:75:C1:C4:37:2E:F0:95:E8:8A:6B:BD:47:DF:B1:91:FC
+the signer is the pinned certificate: OK
+the signer is not revoked: OK
+STAMP OK

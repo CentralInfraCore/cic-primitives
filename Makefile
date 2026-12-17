@@ -105,7 +105,7 @@ validate.local: grammar.local
 T3_DIR := docs/evidence/time-execution-prereq
 # The state of the second time stamp the tree must be in. The recorded readiness output lives in a directory the sender binds to the reviewed commit
 # (docs/evidence/time-execution-prereq/results), so it cannot be rewritten when the GO record arrives: its line for this state is NOT compared, this variable pins it instead.
-T3_SECOND_STATE := GO_RECORDED
+T3_SECOND_STATE := PASSED_CHECK_RECORDED
 
 t3.local:
 	@echo "--- T3 record gates: self-tests and recorded evidence ---"

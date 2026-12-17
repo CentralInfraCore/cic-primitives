@@ -83,7 +83,7 @@ def workspace():
 def run(files, root, rel=REL, selftest="selftest_second_stamp.py"):
     """the self-test on a copy of docs/ (under root) with the given files replaced; True when it passed"""
     with tempfile.TemporaryDirectory(dir=root) as d:
-        shutil.copytree(os.path.join(ROOT, "docs"), os.path.join(d, "docs"), ignore=shutil.ignore_patterns("__pycache__", "preflight"))
+        shutil.copytree(os.path.join(ROOT, "docs"), os.path.join(d, "docs"), ignore=shutil.ignore_patterns("__pycache__"))     # a recorded preflight is part of the records the self-test reads
         for name, text in files.items():
             with open(os.path.join(d, rel, name), "w", encoding="utf-8") as f:
                 f.write(text)
