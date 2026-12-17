@@ -1,19 +1,15 @@
 # DRAFT: NOT a GO, NOT approved, NOT at the path the gate reads (docs/design/time-evidence/t3-second-stamp-go.yaml). Nothing here permits any request.
-# It exists so that the owner can read, in one place, what a GO for the policy-pin update would have to say. Every value that is empty or marked "to be set" is the owner's to state.
-# The GO of 2026-12-15 (history/t3-second-stamp-go-2026-12-15-superseded.yaml, sha256 d6af9a32d7f9ebe63f1c4d82b3c92b863f97744b07da799b703d1cc4d5c2281a) is kept as history only: it is bound to
-# implementation c13113460fcbcdec93ba08643789a0b46377097a (whose code directories differ from this PR's: pins.json), and its prepared_digest (81e7555c...) is not the one of the record now
-# (6e6dfad5...: the record names the new pins.json by digest). No execution permission of the old GO is left for the new implementation.
-# The GO must also say (the format has no field for it): that the owner has read the observation that the offline check compares the token's time cut to whole seconds with a tolerance of
-# 300 s (a millisecond token up to 999 ms beyond the limit is accepted), and accepts it or not; and that the earlier EXECUTION GO (S15) is spent and is not used for any start, from an old checkout either.
-# To use it: the owner states the GO in their own words, a statement file records it, the implementation_commit is set to the integration commit of the pin-update PR, the file is placed at the gate's path
-# in its own PR, and the sender is run only after a separate EXECUTION GO. The sender and the offline check are not changed by the pin update (see the README of docs/evidence/time-second-stamp/).
+# Second policy-pin update (2026-12-17). The GO of 2026-12-16 (history/t3-second-stamp-go-2026-12-16-superseded.yaml) is history only: it is bound to implementation
+# 67c8a762c2448a48849c6c379bbdc0f4c5d9b1fc (another pins.json) and to prepared_digest 6e6dfad5..., which is not the record's digest now. The EXECUTION GOs S15 and S18 are spent.
+# To use it: the owner states the GO in their own words, a statement file records it, implementation_commit is set to the integration commit of this pin update,
+# the file is placed at the gate's path in its own PR, and the sender runs only after a separate EXECUTION GO.
 go_format: 1
 gate: t3-second-stamp
 approved: false
 stated_by: owner
 date: ""
 reference: "to be set: the statement file of the owner's GO for the policy-pin update"
-prepared_digest: 6e6dfad56ed46be585d5a128d40aa1f4303acbe826e77aa8789ec461c5939197
+prepared_digest: 4078295e1bb3a224cb411cd37b9688b88fcb925818e048b7585dadcef0f38331
 executor: "to be set by the owner"
 authority: FreeTSA
 endpoint: https://freetsa.org/tsr

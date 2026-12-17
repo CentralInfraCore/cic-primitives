@@ -54,3 +54,9 @@ The existing `verify_second_stamp.py` and `send_second_stamp.py` are **unchanged
 * **A pin:** csak a policy-oldal digestje (`7890c117…` → `210253a6…`). A profil új digestje `2c39b256…85e5`, az előkészített digest `6e6dfad5…3197`.
 * **Verifier:** változatlan; szintetikus tokenekkel négy alakban működik (lásd fent). Valódi, új alakú FreeTSA tokent még nem láttunk; a szolgáltató pontossági állítása nem független időbizonyíték.
 * **Megfigyelés (nem módosítva):** az ellenőrzés egész másodpercre vágja a token idejét, ezért a határon egy ezredmásodperces token legfeljebb 999 ms-mal a határ túloldalán is elfogadott.
+
+## The second round, 2026-12-17 (`round-2026-12-17/`)
+
+The sender run under S18 (implementation `67c8a762...`) was refused in its preflight: `freetsa.html` had changed again (provider's line "Last updated: 16 December 2026"). No request was made, no new claim, the old claim is byte for byte the same (`refused-attempt/claim-state-after.txt`; no network capture was taken, so this is not independent proof). The raw difference to the page of 15 December (`policy-page/raw-diff.txt`) is five lines: the date, two links from `http` to `https`, and the serial numbers of the two certificates added to the text (they are the serials of the pinned certificates). The CPS PDF, the CA and TSA certificates and the CRL are unchanged (`read-only-fetch/SHA256SUMS`). Only the page's pin changes: `210253a6...` becomes `a5c13d9f...`; the profile's digest `82eb5798fce715ce980bc81eaa1aed353610c5e803b7de96bc6a25b0d6a0807b`, the prepared digest `4078295e1bb3a224cb411cd37b9688b88fcb925818e048b7585dadcef0f38331`. The programs are unchanged. EXECUTION GO S18 is spent, from an old checkout either.
+
+**Magyarul:** a 2026-12-17-i futást a preflight elutasította, kérés nem ment ki. Az oldal öt sorban változott (dátum, két link, két sorszám), más nem változott. Csak a pin módosul. Az S18 elhasznált.

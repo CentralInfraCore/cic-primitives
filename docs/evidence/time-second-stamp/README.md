@@ -22,6 +22,8 @@ On 2026-12-15 the one sender run was refused in its preflight: the provider's po
 
 The earlier GO is kept as history (`docs/design/time-evidence/history/`) and is not at the gate's path; a new GO is a draft only (`docs/design/time-evidence/drafts/`).
 
+A second update followed on 2026-12-17 (the page changed again, five editorial lines; `../time-second-stamp-policy-2026-12-15/round-2026-12-17/`): again only `pins.json` changed.
+
 ## The isolation of the tests
 
 The self-test re-executes itself under `bwrap`: no network interface but loopback, a read-only root, an empty `/tmp` and an empty directory in place of the real claim directory. Without `bwrap` it does not run. The mutation tool runs that self-test, so every mutant is confined the same way. A `--loopback` run of the sender also refuses the live requests and needs an `XDG_STATE_HOME` of its own.

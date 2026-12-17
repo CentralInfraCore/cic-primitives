@@ -103,14 +103,11 @@ validate.local: grammar.local
 # The T3 time-stamp record gates: both self-tests, the recorded outputs reproduced byte for byte, and the checksums. The
 # checker itself exits 1 while T3 is NOT_PREPARED; that exit is expected here and its output must equal the recorded one.
 T3_DIR := docs/evidence/time-execution-prereq
-# The state of the second time stamp the tree must be in. The recorded readiness output lives in a directory the sender binds to the reviewed commit
-# (docs/evidence/time-execution-prereq/results), so it cannot be rewritten when the GO record arrives: its line for this state is NOT compared, this variable pins it instead.
-T3_SECOND_STATE := GO_RECORDED
 
 t3.local:
 	@echo "--- T3 record gates: self-tests and recorded evidence ---"
 	@cd $(T3_DIR) && sha256sum -c --quiet SHA256SUMS
-	@cd $(T3_DIR) && out=$$(mktemp) && { python3 check_t3_readiness.py --doc ../../en/T3-EXECUTION-PREREQUISITES.md > $$out; test $$? -eq 1; } && grep -qx "T3 second time stamp: $(T3_SECOND_STATE)" $$out && a=$$(mktemp) && b=$$(mktemp) && sed '/^T3 second time stamp: /d' results/check_t3_readiness.txt > $$a && sed '/^T3 second time stamp: /d' $$out > $$b && diff $$a $$b
+	@cd $(T3_DIR) && out=$$(mktemp) && { python3 check_t3_readiness.py --doc ../../en/T3-EXECUTION-PREREQUISITES.md > $$out; test $$? -eq 1; } && diff results/check_t3_readiness.txt $$out
 	@cd $(T3_DIR) && out=$$(mktemp) && python3 selftest_t3_readiness.py > $$out && diff results/selftest-t3-readiness-output.txt $$out
 	@cd $(T3_DIR) && out=$$(mktemp) && python3 selftest_second_stamp.py > $$out && diff results/selftest-second-stamp-output.txt $$out
 	@cd $(T3_DIR)/../time-second-stamp && sha256sum -c --quiet SHA256SUMS

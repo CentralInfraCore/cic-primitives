@@ -1,0 +1,20 @@
+60c60
+<       <p>Last updated: 15 December 2026</p>
+---
+>       <p>Last updated: 16 December 2026</p>
+131c131
+<     <p>Timestamp tokens carry the policy OID <code>1.2.3.4.1</code> by default. Requests may also ask for <code>1.2.3.4.5.6</code> or <code>1.2.3.4.5.7</code>, which are accepted as well. These are OpenSSL default values; they do not identify registered policies. Whatever OID is requested, the applicable terms are those described in this document and in the FreeTSA CPS (<a href="http://www.freetsa.org/freetsa_cps.html">freetsa_cps.html</a>), in the versions currently published.</p>
+---
+>     <p>Timestamp tokens carry the policy OID <code>1.2.3.4.1</code> by default. Requests may also ask for <code>1.2.3.4.5.6</code> or <code>1.2.3.4.5.7</code>, which are accepted as well. These are OpenSSL default values; they do not identify registered policies. Whatever OID is requested, the applicable terms are those described in this document and in the FreeTSA CPS (<a href="https://www.freetsa.org/freetsa_cps.html">freetsa_cps.html</a>), in the versions currently published.</p>
+149c149
+<       <li><b>TSA signing certificate</b> (<code>tsa.crt</code>):<br>
+---
+>       <li><b>TSA signing certificate</b> (<code>tsa.crt</code>), serial <code>C2E986160DA8E9CD</code>:<br>
+151c151
+<       <li><b>FreeTSA Root CA</b> (<code>cacert.pem</code>):<br>
+---
+>       <li><b>FreeTSA Root CA</b> (<code>cacert.pem</code>), serial <code>C1E986160DA8E980</code>:<br>
+156c156
+<       <li><b>OCSP (recommended):</b> <code>http://www.freetsa.org:2560</code>, as indicated in the Authority Information Access extension of the TSA certificate, which also points to the issuing CA certificate (<a href="http://www.freetsa.org/files/cacert.pem">cacert.pem</a>).</li>
+---
+>       <li><b>OCSP (recommended):</b> <code>http://www.freetsa.org:2560</code>, as indicated in the Authority Information Access extension of the TSA certificate, which also points to the issuing CA certificate (<a href="https://www.freetsa.org/files/cacert.pem">cacert.pem</a>).</li>
