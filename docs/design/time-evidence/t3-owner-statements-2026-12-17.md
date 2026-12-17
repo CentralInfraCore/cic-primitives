@@ -26,3 +26,23 @@
 **Provenance.** The executor offered: "A) another pin round (pin PR, new GO PR, new EXECUTION GO); B) the policy page's pin stops being blocking" and asked whether to prepare the pin PR under A, without merge and without sending. The owner answered:
 
 > A
+
+## S20: conditional GO for the integration of #73 and of the new GO record
+
+**Provenance.** The executor proposed a combined conditional decision and asked whether the owner approves it; the owner answered "elfogadom a javaslatokat:" and then pasted the independent review, which contains the decision text below, and after it "folytatás hajrá:" with the review's instruction to continue to the state before the EXECUTION GO. The text was drafted by the review, not by the owner.
+
+> GO – feltételes integrációs engedély.
+>
+> Engedélyezem a #73 normál merge committal történő integrációját:
+> - HEAD: ca8e08e0644fc8fda704fc90c752e718952ada8e
+> - Bázis: e20db94f0d3047c31ba02997553e75c86449f6d0
+> - CI: 49985353575, 11/11 PASS.
+> Zöld post-merge CI után készítsd el az új GO rekordot a #73 integrációs commitjához kötve, az S17 elfogadásainak fenntartásával, az új policy-pin elfogadásával és az alábbi prepared digesttel:
+>
+> 4078295e1bb3a224cb411cd37b9688b88fcb925818e048b7585dadcef0f38331
+>
+> Az S15 és S18 EXECUTION GO elhasznált. A korábbi preflight-elutasítások külső hálózati eseményeiről továbbra sincs független bizonyíték. A harness finding nyitott marad.
+>
+> Engedélyezem az új GO PR merge-jét is, amennyiben kizárólag a GO rekord, a tulajdonosi nyilatkozat és a Makefile várt változásait tartalmazza, minden kötés egyezik, és a teljes CI sikeres.
+>
+> Bármely feltétel eltérése esetén HOLD. A küldéshez továbbra is külön EXECUTION GO szükséges.
