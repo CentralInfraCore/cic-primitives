@@ -41,3 +41,5 @@ The claim is keyed by the digest of the request bytes and is taken by an exclusi
 * The gate validates records; it does not run the offline check.
 * The preflight pins the provider's policy page byte for byte: any change of it refuses the sender (as on 2026-12-15). That is the intended failure, and needs a reviewed new pin and a new GO.
 * The simulated authority is not FreeTSA: on 2026-12-11 the real one answered every request, its own published example included, with HTTP 500.
+
+A third change followed on 2026-12-17: the sender reads the CRL as PEM or DER (the authority serves PEM; `../time-second-stamp-policy-2026-12-15/round-2026-12-17-crl/`). The GO of the commit before it is history only.
