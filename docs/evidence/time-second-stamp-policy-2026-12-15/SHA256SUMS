@@ -1,7 +1,7 @@
 7890c11764bfd43b10ffca2d1fc0ecc06389cb64b49476c15fc8e4791838e942  ./policy-page/freetsa.html.2026-12-10-internet-archive.html
 210253a608fb707594370db9e5031575a2ecaf007c16e7254c64331eda864762  ./policy-page/freetsa.html.2026-12-15.html
 f22d0e054b1f57e944208594a0ba7818603d219e41dda4fb9dd35356626ecea6  ./policy-page/text-diff.txt
-c9a8708dba52001bb1ffd68555f811178405ba01c10ce713d87fd4e66651ce78  ./README.md
+bab1d883053ed7ac12927bd0d3db9fd83c9fcf0f66731724c1cb37cff5ec1fc2  ./README.md
 d1600eb81be1ea3984ab1f46803ae14c1eb1f8fa4eeaee071bb57114eeef7fe0  ./read-only-fetch/cacert.pem.headers
 50a2728c7d044479116acf50393ca9505698ebbf77f281a3a73e5c1414ca5a8c  ./read-only-fetch/freetsa_cps.pdf
 cd4192d3fe211c792b0a7fc6c42db5bf21b5f0166d771c6df49beae39d833b03  ./read-only-fetch/freetsa_cps.pdf.headers
@@ -25,3 +25,13 @@ a91d0586ef6209deb3fd281eb6a1e9197f67a34f68b9eb9c6b4211bf6d45a682  round-2026-12-
 a5c13d9f7931d4f641c5bd23446df24400e41cc3f734c1f8c96e1939c0359dba  round-2026-12-17/refused-attempt/policy-1
 24af919430d038eabefd53c44b31b061cd7f472042419e306cc3c716a977e46b  round-2026-12-17/refused-attempt/send-output.txt
 8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467  round-2026-12-17/refused-attempt/tsa
+3e54537ff09c4de3c96c1b720f7c2f307ac259daa81c5747df4df6f8c9e3351e  round-2026-12-17-crl/replay-output-before-fix.txt
+3badec23df15501e7ed9356eb03109f296befc5cd59584d7edd664b58347e090  round-2026-12-17-crl/replay-output.txt
+d1d6af72dc7c20bcfe67d11b1d4aeebdf0af50a6ed23ca5bdfd8a30bb3b1544b  round-2026-12-17-crl/replay_preflight.py
+dd7208867bae666baa0786205236827848608ae053f186b69ee5ee6461b73de5  round-2026-12-17-crl/refused-attempt/claim-state-after.txt
+f079cc941c14695efa7128675c813c3121872dd4f94da98de47276738e8363fe  round-2026-12-17-crl/refused-attempt/send-output.txt
+2151b61137ffa86bf664691ba67e7da0b19f98c758e3d228d5d8ebf27e044438  round-2026-12-17-crl/refused-attempt/preflight/ca
+13d85acc0dd6a7ace445822b09dcba0de4236e84d60494dcbe6d7a6c97031935  round-2026-12-17-crl/refused-attempt/preflight/crl-der
+a5c13d9f7931d4f641c5bd23446df24400e41cc3f734c1f8c96e1939c0359dba  round-2026-12-17-crl/refused-attempt/preflight/policy-1
+50a2728c7d044479116acf50393ca9505698ebbf77f281a3a73e5c1414ca5a8c  round-2026-12-17-crl/refused-attempt/preflight/policy-2
+8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467  round-2026-12-17-crl/refused-attempt/preflight/tsa

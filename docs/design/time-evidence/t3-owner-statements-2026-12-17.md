@@ -46,3 +46,42 @@
 > Engedélyezem az új GO PR merge-jét is, amennyiben kizárólag a GO rekord, a tulajdonosi nyilatkozat és a Makefile várt változásait tartalmazza, minden kötés egyezik, és a teljes CI sikeres.
 >
 > Bármely feltétel eltérése esetén HOLD. A küldéshez továbbra is külön EXECUTION GO szükséges.
+
+## S21: EXECUTION GO (spent; the attempt was REFUSED by the sender's preflight)
+
+**Provenance.** The text was drafted by the independent review as a text for the owner's approval; the owner pasted the whole review into the working session on 2026-12-17 in answer to the executor's request for an EXECUTION GO. Result: the sender was started once (13:03:53Z) and refused in its preflight (the CRL); no request was made (`docs/evidence/time-second-stamp-policy-2026-12-15/round-2026-12-17-crl/`). **It is spent.**
+
+> EXECUTION GO – 2026-12-17
+>
+> Engedélyezem az S20 GO rekord szerinti egyszeri végrehajtást a megadott, ellenőrzött kötésekkel.
+>
+> Indítsd el egyszer a sendert a beépített preflighttal. Legfeljebb egy POST engedélyezett.
+>
+> Token érkezése esetén végezd el az offline ellenőrzést és őrizd meg az evidenciát.
+>
+> Hiba esetén nincs újrapróbálkozás, automatikus pin-frissítés vagy kódmódosítás.
+>
+> A #67 nyitva marad.
+
+## S22: GO for the CRL compatibility fix
+
+**Provenance.** A review with this text, pasted by the owner on 2026-12-17 in answer to the executor's question whether to prepare the CRL fix.
+
+> GO – kizárólag a CRL-kompatibilitási javításra.
+>
+> - Kezeld a PEM és DER formátumot egyaránt, megőrizve a szigorú tanúsítvány- és visszavonási ellenőrzést.
+> - Az eredeti CRL bájtjait változatlanul őrizd meg evidenciaként.
+> - Teszteld mindkét formátumot, valamint a hibás, lejárt, idegen hitelesítőhöz tartozó és visszavont tanúsítványt tartalmazó CRL-eket.
+> - A teljes preflightot reprodukáld a mentett valódi szolgáltatói válaszokon, hálózat nélküli környezetben, küldés nélkül.
+> - A felhasznált végrehajtási engedély kerüljön a történeti evidenciák közé.
+> - Készíts egyetlen javítási PR-t, teljes CI-vel.
+> - A harness javítását ne keverd ebbe.
+> - Merge és tényleges küldés továbbra is HOLD.
+
+## S23: carry it through to the end
+
+**Provenance.** The owner's own message, typed while the executor was working on S22, on 2026-12-17.
+
+> és kérlek az időkorlát miatt a folyamatott autonom módon csináld végig PR elfogadás meg minden a végeredmény érdekel csak
+
+**The executor's reading** (stated to the owner in the session before acting): it lifts the HOLD of S22 on merge and on sending: merge the fix PR, record a new GO in its own PR and merge it, and start the sender once. The conditions of S22 and of the earlier GOs stay: green CI, the offline preflight on the real replies passes, at most one POST, no retry, the old claim untouched, #67 stays open.

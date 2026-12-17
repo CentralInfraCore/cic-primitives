@@ -212,10 +212,11 @@ def preflight(pins, loopback, folder, timeout):
         keep("policy-%d" % number, data)
         if sha(data) != page["sha256"]:
             raise Refused("a policy document differs: %s" % page["url"])
-    der = fetch(rebase(pins["crl"]["url"], loopback), timeout)
-    keep("crl-der", der)
+    served = fetch(rebase(pins["crl"]["url"], loopback), timeout)
+    keep("crl-der", served)     # the served bytes as they came, PEM or DER: "crl-der" is only the name of this entry in the record
     kept["crl"] = os.path.join(folder, "crl")
-    converted = subprocess.run(["openssl", "crl", "-inform", "DER", "-out", kept["crl"]], input=der, capture_output=True, timeout=60)
+    form = "PEM" if served.startswith(b"-----BEGIN X509 CRL-----") else "DER"
+    converted = subprocess.run(["openssl", "crl", "-inform", form, "-out", kept["crl"]], input=served, capture_output=True, timeout=60)
     if converted.returncode or subprocess.run(["openssl", "verify", *TRUST_ONLY, "-purpose", "timestampsign", "-crl_check", "-CRLfile", kept["crl"], "-CAfile", os.path.join(ROOT, pins["ca"]["file"]),
                                                os.path.join(ROOT, pins["tsa"]["file"])], capture_output=True, timeout=60).returncode:
         raise Refused("the certificate does not verify against the fresh CRL")

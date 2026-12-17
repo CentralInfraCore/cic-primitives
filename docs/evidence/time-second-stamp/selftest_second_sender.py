@@ -96,6 +96,19 @@ class Authority:
         openssl(self.folder, "ca", "-config", "ca.cnf", "-gencrl", "-keyfile", "ca.key", "-cert", "ca.pem", "-out", "crl.pem")
         openssl(self.folder, "crl", "-in", "crl.pem", "-outform", "DER", "-out", "crl.der")
 
+    def crl_after(self, form, *steps, seconds=None):
+        """a CRL of this authority, after the given openssl ca steps, made on a copy so that the authority stays as it is; seconds: how long it is valid"""
+        with tempfile.TemporaryDirectory() as d:
+            twin = os.path.join(d, "a")
+            shutil.copytree(self.folder, twin)
+            ca = ("ca", "-config", "ca.cnf", "-keyfile", "ca.key", "-cert", "ca.pem")
+            for step in steps:
+                openssl(twin, *ca, *step)
+            openssl(twin, *ca, "-gencrl", "-out", "crl.pem", *(() if seconds is None else ("-crlsec", str(seconds))))
+            openssl(twin, "crl", "-in", "crl.pem", "-outform", form, "-out", "out")
+            with open(os.path.join(twin, "out"), "rb") as f:
+                return f.read()
+
     def twin_signer(self):
         """a second time-stamping certificate under the SAME root: not the pinned one"""
         openssl(self.folder, "req", "-newkey", "rsa:2048", "-nodes", "-keyout", "tsa2.key", "-out", "tsa2.csr", "-subj", "/CN=test tsa two")
@@ -139,7 +152,7 @@ class Server:
 
             def do_GET(self):
                 a = owner.authority
-                files = {"/files/cacert.pem": "ca.pem", "/files/tsa.crt": "tsa.crt", "/crl/root_ca.crl": "crl.der"}
+                files = {"/files/cacert.pem": "ca.pem", "/files/tsa.crt": "tsa.crt", "/crl/root_ca.crl": "crl.pem"}
                 if self.path == "/crl/root_ca.crl" and owner.hold_crl:
                     owner.crl_asked.set()
                     owner.crl_release.wait(60)
@@ -367,10 +380,18 @@ def main():
     r = c.send("--force")
     report("an unknown argument: refused", r.returncode == 3 and not c.server.posts, r.stdout)
     for label, path, body in (("a served root that differs", "/files/cacert.pem", other.read("ca.pem")), ("a served TSA certificate that differs", "/files/tsa.crt", other.read("tsa.crt")),
-                              ("a changed policy page", "/freetsa.html", b"changed\n"), ("a CRL of another authority", "/crl/root_ca.crl", other.read("crl.der"))):
+                              ("a changed policy page", "/freetsa.html", b"changed\n")):
         c.server.served = {path: body}
         r = c.send()
         report("preflight: %s: refused, nothing consumed" % label, r.returncode == 3 and not c.server.posts and not c.claim_file() and not c.refs(), r.stdout)
+    expired = {form: authority.crl_after(form, seconds=1) for form in ("PEM", "DER")}
+    time.sleep(2)
+    for form in ("PEM", "DER"):
+        for label, body in (("that is damaged", authority.crl_after(form)[:200]), ("that has expired", expired[form]), ("of another authority", other.crl_after(form)),
+                            ("that revokes the signer", authority.crl_after(form, ("-revoke", "tsa.crt")))):
+            c.server.served = {"/crl/root_ca.crl": body}
+            r = c.send()
+            report("preflight: a %s CRL %s: refused, nothing consumed" % (form, label), r.returncode == 3 and "against the fresh CRL" in r.stdout and not c.server.posts and not c.claim_file() and not c.refs(), r.stdout)
     c.server.served = {}
     r = c.send()
     report("the right survived the refused preflights: sent once, a token", r.returncode == 0 and r.stdout.strip() == "sent once; HTTP status 200" and len(c.server.posts) == 1, r.stdout + r.stderr)
@@ -475,11 +496,22 @@ def main():
         report("%s edited during the preflight: refused, nothing consumed" % label, p.returncode == 3 and "changed during the preflight" in out and not c.server.posts and not c.claim_file(), out)
         c.close()
 
+    # ---- both forms of the CRL are read; the DER form is kept as it came and the offline check passes on it
+    c = Case(authority)
+    body = authority.crl_after("DER")
+    c.server.served = {"/crl/root_ca.crl": body}
+    r = c.send()
+    with open(c.path(c.execution()["preflight"]["crl-der"]["path"]), "rb") as f:
+        report("preflight: a DER CRL: sent once, the served bytes kept as they came", r.returncode == 0 and len(c.server.posts) == 1 and f.read() == body, r.stdout)
+    r = c.verify()
+    report("preflight: a DER CRL: the offline check passes", r.returncode == 0 and "STAMP OK" in r.stdout, r.stdout)
+    c.close()
+
     # ---- what the authority served is archived, byte for byte
     c = Case(authority)
     c.send()
     kept = c.execution()["preflight"]
-    want = {"ca": authority.read("ca.pem"), "tsa": authority.read("tsa.crt"), "crl-der": authority.read("crl.der"), "policy-1": authority.pages["/freetsa.html"], "policy-2": authority.pages["/freetsa_cps.pdf"]}
+    want = {"ca": authority.read("ca.pem"), "tsa": authority.read("tsa.crt"), "crl-der": authority.read("crl.pem"), "policy-1": authority.pages["/freetsa.html"], "policy-2": authority.pages["/freetsa_cps.pdf"]}
     ok = set(kept) == set(want) | {"crl"}
     for name, data in want.items():
         with open(c.path(kept.get(name, {}).get("path", "missing")), "rb") as f:

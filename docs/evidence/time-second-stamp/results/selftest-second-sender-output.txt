@@ -9,7 +9,14 @@ an unknown argument: refused                                                    
 preflight: a served root that differs: refused, nothing consumed                                                 OK 
 preflight: a served TSA certificate that differs: refused, nothing consumed                                      OK 
 preflight: a changed policy page: refused, nothing consumed                                                      OK 
-preflight: a CRL of another authority: refused, nothing consumed                                                 OK 
+preflight: a PEM CRL that is damaged: refused, nothing consumed                                                  OK 
+preflight: a PEM CRL that has expired: refused, nothing consumed                                                 OK 
+preflight: a PEM CRL of another authority: refused, nothing consumed                                             OK 
+preflight: a PEM CRL that revokes the signer: refused, nothing consumed                                          OK 
+preflight: a DER CRL that is damaged: refused, nothing consumed                                                  OK 
+preflight: a DER CRL that has expired: refused, nothing consumed                                                 OK 
+preflight: a DER CRL of another authority: refused, nothing consumed                                             OK 
+preflight: a DER CRL that revokes the signer: refused, nothing consumed                                          OK 
 the right survived the refused preflights: sent once, a token                                                    OK 
 the bytes received are exactly the recorded request                                                              OK 
 the claim says which request, GO, commit and mode took the right                                                 OK 
@@ -35,6 +42,8 @@ served certificate matches the pinned fingerprint, the repository's anchor does 
 claim file and execution record are readable by their owner only                                                 OK 
 the GO edited during the preflight: refused, nothing consumed                                                    OK 
 the prerequisites record edited during the preflight: refused, nothing consumed                                  OK 
+preflight: a DER CRL: sent once, the served bytes kept as they came                                              OK 
+preflight: a DER CRL: the offline check passes                                                                   OK 
 certificates, CRL and policy documents are kept with their digests                                               OK 
 an archived document changed afterwards: the gate says INVALID                                                   OK 
 the claim cannot be written to the repository: nothing is sent, the right counts as used                         OK 

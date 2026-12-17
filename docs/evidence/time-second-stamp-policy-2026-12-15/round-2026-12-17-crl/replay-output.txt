@@ -1,0 +1,9 @@
+network: none
+served ca sha256 2151b61137ffa86bf664691ba67e7da0b19f98c758e3d228d5d8ebf27e044438
+served crl-der sha256 13d85acc0dd6a7ace445822b09dcba0de4236e84d60494dcbe6d7a6c97031935
+served policy-1 sha256 a5c13d9f7931d4f641c5bd23446df24400e41cc3f734c1f8c96e1939c0359dba
+served policy-2 sha256 50a2728c7d044479116acf50393ca9505698ebbf77f281a3a73e5c1414ca5a8c
+served tsa sha256 8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467
+OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+preflight: PASSED, kept: ca, crl, crl-der, policy-1, policy-2, tsa
+requests: GET /files/cacert.pem; GET /files/tsa.crt; GET /freetsa.html; GET /freetsa_cps.pdf; GET /crl/root_ca.crl

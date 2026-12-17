@@ -60,3 +60,13 @@ The existing `verify_second_stamp.py` and `send_second_stamp.py` are **unchanged
 The sender run under S18 (implementation `67c8a762...`) was refused in its preflight: `freetsa.html` had changed again (provider's line "Last updated: 16 December 2026"). No request was made, no new claim, the old claim is byte for byte the same (`refused-attempt/claim-state-after.txt`; no network capture was taken, so this is not independent proof). The raw difference to the page of 15 December (`policy-page/raw-diff.txt`) is five lines: the date, two links from `http` to `https`, and the serial numbers of the two certificates added to the text (they are the serials of the pinned certificates). The CPS PDF, the CA and TSA certificates and the CRL are unchanged (`read-only-fetch/SHA256SUMS`). Only the page's pin changes: `210253a6...` becomes `a5c13d9f...`; the profile's digest `82eb5798fce715ce980bc81eaa1aed353610c5e803b7de96bc6a25b0d6a0807b`, the prepared digest `4078295e1bb3a224cb411cd37b9688b88fcb925818e048b7585dadcef0f38331`. The programs are unchanged. EXECUTION GO S18 is spent, from an old checkout either.
 
 **Magyarul:** a 2026-12-17-i futást a preflight elutasította, kérés nem ment ki. Az oldal öt sorban változott (dátum, két link, két sorszám), más nem változott. Csak a pin módosul. Az S18 elhasznált.
+
+## The CRL round, 2026-12-17 (`round-2026-12-17-crl/`)
+
+The sender run under S21 passed the certificates and both policy documents and was refused at the CRL: `the certificate does not verify against the fresh CRL`. No request was made. **The cause was in our code, not at the provider:** `https://freetsa.org/crl/root_ca.crl` is PEM and the sender read it as DER only; the simulated authority of the self-test served DER, so no gate could see it. The sender could never have sent.
+
+The fix reads either form; the verification is unchanged and the served bytes are kept as they came. `replay_preflight.py` runs the sender's `preflight()` without a network on the five replies saved from that run (`refused-attempt/preflight/`): with the fix it passes (`replay-output.txt`), with the code before it refuses (`replay-output-before-fix.txt`). The replay depends on the date (the pinned certificates and the CRL must be valid), so it is a recorded run and not part of CI. The offline check has not been run on a real FreeTSA token: there is none yet.
+
+`claim-state-after.txt` writes the home directory as `~`.
+
+**Magyarul:** a 2026-12-17-i második futást a CRL-ellenőrzés állította meg, mert a FreeTSA CRL-je PEM, a sender pedig csak DER-t olvasott. Kérés nem ment ki. A javítás mindkét formát olvassa; a mentett valódi válaszokon a preflight átmegy, a régi kóddal elutasít. Az S21 elhasznált.

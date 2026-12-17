@@ -1,4 +1,4 @@
-send_second_stamp.py: 126 mutants, 103 killed, 23 survived
+send_second_stamp.py: 127 mutants, 104 killed, 23 survived
 verify_second_stamp.py: 78 mutants, 71 killed, 7 survived
 accepted survivors: 30, unaccepted: 0
 accepted by class: equivalent 3, redundant 6, message 6, format 4, bound 11

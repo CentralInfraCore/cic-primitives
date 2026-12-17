@@ -1,6 +1,7 @@
 # DRAFT: NOT a GO, NOT approved, NOT at the path the gate reads (docs/design/time-evidence/t3-second-stamp-go.yaml). Nothing here permits any request.
 # Second policy-pin update (2026-12-17). The GO of 2026-12-16 (history/t3-second-stamp-go-2026-12-16-superseded.yaml) is history only: it is bound to implementation
 # 67c8a762c2448a48849c6c379bbdc0f4c5d9b1fc (another pins.json) and to prepared_digest 6e6dfad5..., which is not the record's digest now. The EXECUTION GOs S15 and S18 are spent.
+# The CRL fix of 2026-12-17 changes the sender: the GO of S20 (history/t3-second-stamp-go-2026-12-17-superseded.yaml) is history only, and S21 is spent.
 # To use it: the owner states the GO in their own words, a statement file records it, implementation_commit is set to the integration commit of this pin update,
 # the file is placed at the gate's path in its own PR, and the sender runs only after a separate EXECUTION GO.
 go_format: 1
